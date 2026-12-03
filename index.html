@@ -249,6 +249,10 @@ tr.qprev>td{background:var(--paper);padding:16px}
 .unit-h{display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
 .unit-h input{accent-color:var(--accent);margin:0}
 .unitpick .check{background:var(--surface)}
+.chips{gap:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--surface);cursor:pointer;font-weight:500;font-size:.9rem}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);font-weight:700}
 .dex-topic{display:grid;gap:8px}
 .dex-topic h4{margin:0;font-size:1rem}
 .dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
@@ -271,8 +275,8 @@ dialog.dex-dlg::backdrop{background:rgba(13,19,23,.55)}
 </head>
 <body>
 <div class="wrap" id="app"><p class="loading" style="padding:40px 0">載入中……</p></div>
-<script src="questions-c.js?v=20261203c"></script>
-<script src="questions-d.js?v=20261203c"></script>
-<script src="app.js?v=20261203c"></script>
+<script src="questions-c.js?v=20261203d"></script>
+<script src="questions-d.js?v=20261203d"></script>
+<script src="app.js?v=20261203d"></script>
 </body>
 </html>

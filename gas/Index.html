@@ -247,6 +247,10 @@ tr.qprev>td{background:var(--paper);padding:16px}
 .unit-h{display:flex;gap:8px;align-items:center;font-weight:700;cursor:pointer}
 .unit-h input{accent-color:var(--accent);margin:0}
 .unitpick .check{background:var(--surface)}
+.chips{gap:8px}
+.chip{border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--surface);cursor:pointer;font-weight:500;font-size:.9rem}
+.chip:hover{border-color:var(--accent)}
+.chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);font-weight:700}
 .dex-topic{display:grid;gap:8px}
 .dex-topic h4{margin:0;font-size:1rem}
 .dex{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:8px}
@@ -699,7 +703,7 @@ function attemptRow(q,choice,mode,extra){return{qid:q.id,unit:q.unit,topic:q.top
 const unitsWithQ=()=>Object.keys(UNITS).filter(u=>QB.some(q=>q.unit===u));
 function topicPicker(id,saved){
   const us=unitsWithQ();
-  const sel=saved||[];   /* 預設不選取任何單元 */
+  const sel=[];   /* 每次都由全部不選取開始 */
   const on=(u,t)=>sel.includes(u+":"+t)||(u==="C"&&sel.includes(t));
   const cnt=(u,t)=>QB.filter(q=>q.unit===u&&(t==null||q.topic===t)).length;
   return`<fieldset class="pick"><legend>${L("單元及課題","Units and topics")}</legend><div class="units">${us.map(u=>`<div class="unitpick">
@@ -882,13 +886,17 @@ function renderDex(){
     if(!got.has(q.id)){const t=tried.has(q.id);
       return`<div class="tile unk" title="${t?L("答錯了，答對後便會解鎖","Wrong so far. Answer it correctly to unlock it"):L("未做過","Not done yet")}"><span class="no">${no[q.id]}${t?`<b class="tried">${L("未答對","Not yet")}</b>`:""}</span><span class="qm" aria-label="${L("未解鎖","Locked")}">?</span></div>`}
     return`<button type="button" class="tile done ok" data-dex="${q.id}" title="${L("按此重溫","Press to review")}"><span class="no">${no[q.id]}<b>✓</b></span><span class="snip">${esc(plain(q[LANG].stem))}</span></button>`};
+  const us=unitsWithQ();let fu=pref.get("dexUnit")||"";if(fu&&!us.includes(fu))fu="";
+  const chip=(v,label,n,tot)=>`<button type="button" class="chip" data-du="${v}" aria-pressed="${fu===v}">${esc(label)} <span class="muted small">${n} / ${tot}</span></button>`;
   host.innerHTML=`<div class="bench-head"><div class="tag">${L("題目圖鑑","COLLECTION")}</div><h2>${L("已收集 "+done+" / "+QB.length+" 題","Collected "+done+" of "+QB.length)}</h2>
     <p class="goal">${L("答對的題目會在圖鑑解鎖，按一下可以重溫題目、答案及解釋。答錯或未做過的題目以「?」顯示，到練習或測驗答對後便會解鎖。","Questions you answer correctly are unlocked here. Press one to review it with the answer and explanations. Questions you got wrong or have not done show “?” until you answer them correctly in Practice or Test.")}</p></div>
-  ${unitsWithQ().map(u=>{const uq=QB.filter(q=>q.unit===u),ud=uq.filter(q=>got.has(q.id)).length;
+  <div class="row chips" role="group" aria-label="${L("按單元篩選","Filter by unit")}">${chip("",L("全部","All"),done,QB.length)}${us.map(u=>{const uq=QB.filter(q=>q.unit===u);return chip(u,T(UNITS[u]),uq.filter(q=>got.has(q.id)).length,uq.length)}).join("")}</div>
+  ${us.filter(u=>!fu||u===fu).map(u=>{const uq=QB.filter(q=>q.unit===u),ud=uq.filter(q=>got.has(q.id)).length;
     return`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(T(UNITS[u]))}</h3><span class="score">${ud} / ${uq.length}</span></div><div class="bar"><i style="width:${ud*100/uq.length}%"></i></div>
     ${Object.keys(UNITS[u].topics).map(t=>{const tq=uq.filter(q=>q.topic===t);if(!tq.length)return"";const td=tq.filter(q=>got.has(q.id)).length;
       return`<div class="dex-topic"><div class="row" style="justify-content:space-between"><h4>${esc(topicName(u,t))}</h4><span class="small muted">${td} / ${tq.length}</span></div><div class="dex">${tq.map(tile).join("")}</div></div>`}).join("")}</div>`}).join("")}`;
   host.querySelectorAll("[data-dex]").forEach(b=>b.onclick=()=>openDex(b.dataset.dex,no[b.dataset.dex]));
+  host.querySelectorAll("[data-du]").forEach(b=>b.onclick=()=>{pref.set("dexUnit",b.dataset.du);renderDex()});
 }
 function openDex(id,label){
   const q=QMAP[id];
