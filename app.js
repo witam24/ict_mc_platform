@@ -1,0 +1,473 @@
+/* HKDSE ICT MC 練習平台：介面及數據處理
+   數據儲存有兩種模式：
+   - Firebase 模式（firebase-config.js 已填寫）：學生以學校 Google 帳戶登入，作答紀錄存於 Firestore。
+   - 示範模式（firebase 為 null）：不用登入，作答紀錄只存於這個瀏覽器的 localStorage。
+*/
+(function(){
+"use strict";
+const CFG=window.APP_CONFIG||{};
+const QB=(window.QBANK||[]).slice();
+const PREFIX="mcp-";
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const pref={get(k){try{return localStorage.getItem(PREFIX+k)}catch(e){return null}},set(k,v){try{localStorage.setItem(PREFIX+k,v)}catch(e){}}};
+const SIZES=[14,15,16,18,20,22];let sizeIdx=SIZES.indexOf(+pref.get("size"));if(sizeIdx<0)sizeIdx=2;
+const LETTERS=["A","B","C","D"];
+const SEC_PER_Q=90; /* 卷一甲部：40 題 60 分鐘 → 每題 1.5 分鐘 */
+
+/* ---------- 單元及課題 ---------- */
+const UNITS={
+  C:{zh:"必修 C　互聯網及其應用",en:"Compulsory C · The Internet and its Applications",topics:{
+    a:{zh:"C(a) 建網及互聯網基本知識",en:"C(a) Networking and Internet basics"},
+    b:{zh:"C(b) 互聯網服務及應用",en:"C(b) Internet services and applications"},
+    c:{zh:"C(c) 初級網頁創作",en:"C(c) Elementary web authoring"},
+    d:{zh:"C(d) 網上威脅及保安",en:"C(d) Threats and security on the Internet"}}}
+};
+const LEVEL={1:["簡單","Easy"],2:["中等","Medium"],3:["困難","Hard"]};
+const SETS={all3:[[1,2],[1,3],[2,3],[1,2,3]],pick2of3:[[1],[2],[1,3],[2,3]],"2of4":[[1,3],[1,4],[2,3],[2,4]]};
+function ansOf(q){if(!q.fmt)return q.ans;const t=q.truth.join();return SETS[q.fmt].findIndex(s=>s.join()===t)}
+QB.forEach(q=>{q._ans=ansOf(q);if(!(q._ans>=0&&q._ans<4))console.error("題目答案設定錯誤：",q.id)});
+const QMAP=Object.fromEntries(QB.map(q=>[q.id,q]));
+
+/* ---------- 數據儲存：示範模式 ---------- */
+const LocalStore={
+  mode:"demo",
+  _all(){try{return JSON.parse(pref.get("attempts")||"[]")}catch(e){return[]}},
+  async init(){return{uid:"demo",email:"demo@"+(CFG.schoolDomain||"school.edu.hk"),name:"Demo",teacher:true}},
+  async signIn(){return this.init()},
+  async signOut(){},
+  async getProfile(){try{return JSON.parse(pref.get("profile")||"null")}catch(e){return null}},
+  async setProfile(u,p){pref.set("profile",JSON.stringify(p))},
+  async addAttempts(u,list){const a=this._all();a.push(...list);pref.set("attempts",JSON.stringify(a))},
+  async myAttempts(){return this._all()},
+  async allAttempts(){return this._all()},
+  async allUsers(){const p=await this.getProfile();return p?[{uid:"demo",email:"demo@"+(CFG.schoolDomain||"school.edu.hk"),...p}]:[]}
+};
+
+/* ---------- 數據儲存：Firebase 模式 ---------- */
+async function makeFirebaseStore(){
+  const v=CFG.firebaseVersion||"10.12.2",base="https://www.gstatic.com/firebasejs/"+v+"/";
+  const [AppM,A,F]=await Promise.all([import(base+"firebase-app.js"),import(base+"firebase-auth.js"),import(base+"firebase-firestore.js")]);
+  const app=AppM.initializeApp(CFG.firebase);
+  const auth=A.getAuth(app),db=F.getFirestore(app);
+  const provider=new A.GoogleAuthProvider();
+  provider.setCustomParameters({hd:CFG.schoolDomain,prompt:"select_account"});
+  const domain=String(CFG.schoolDomain||"").toLowerCase();
+  const okEmail=e=>!!e&&e.toLowerCase().endsWith("@"+domain);
+  const teachers=(CFG.teacherEmails||[]).map(x=>x.toLowerCase());
+  const toUser=u=>({uid:u.uid,email:u.email,name:u.displayName||u.email,teacher:teachers.includes(u.email.toLowerCase())});
+  try{await A.getRedirectResult(auth)}catch(e){}
+  return{
+    mode:"firebase",
+    init(){return new Promise(res=>{const off=A.onAuthStateChanged(auth,async u=>{off();
+      if(u&&!okEmail(u.email)){await A.signOut(auth);res(null);return}
+      res(u?toUser(u):null)})})},
+    async signIn(){
+      let r;
+      try{r=await A.signInWithPopup(auth,provider)}
+      catch(e){if(e&&e.code==="auth/popup-blocked"){await A.signInWithRedirect(auth,provider);return null}throw e}
+      if(!okEmail(r.user.email)){await A.signOut(auth);const err=new Error("domain");err.code="domain";throw err}
+      return toUser(r.user);
+    },
+    async signOut(){await A.signOut(auth)},
+    async getProfile(u){const s=await F.getDoc(F.doc(db,"users",u.uid));return s.exists()?s.data():null},
+    async setProfile(u,p){await F.setDoc(F.doc(db,"users",u.uid),{cls:p.cls,no:p.no,email:u.email,name:u.name,updated:F.serverTimestamp()},{merge:true})},
+    async addAttempts(u,list){
+      for(let i=0;i<list.length;i+=400){const b=F.writeBatch(db);list.slice(i,i+400).forEach(a=>b.set(F.doc(F.collection(db,"attempts")),a));await b.commit()}
+    },
+    async myAttempts(u){const s=await F.getDocs(F.query(F.collection(db,"attempts"),F.where("uid","==",u.uid)));return s.docs.map(d=>d.data())},
+    async allAttempts(){const s=await F.getDocs(F.collection(db,"attempts"));return s.docs.map(d=>d.data())},
+    async allUsers(){const s=await F.getDocs(F.collection(db,"users"));return s.docs.map(d=>({uid:d.id,...d.data()}))}
+  };
+}
+
+/* ---------- 狀態 ---------- */
+let S=null,USER=null,PROFILE=null,MINE=[],LANG=pref.get("lang")==="en"?"en":"zh",TAB=pref.get("tab")||"practice";
+let bootError="",loginError="";
+const sess={practice:null,test:null};   /* 進行中的練習及測驗 */
+let teacherData=null;
+let timerId=null;
+
+/* ---------- 小工具 ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pct=(a,b)=>b?Math.round(a*100/b)+"%":"—";
+const fmtTime=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+function latestByQ(list){const m={};list.slice().sort((x,y)=>x.ts-y.ts).forEach(a=>{m[a.qid]=a});return m}
+function countByQ(list){const m={};list.forEach(a=>{m[a.qid]=(m[a.qid]||0)+1});return m}
+
+function start(){
+const zh=LANG==="zh",L=(a,b)=>zh?a:b;
+const T=o=>o[LANG]||o.zh;
+const topicName=(u,t)=>T(UNITS[u].topics[t]);
+const lvName=l=>LEVEL[l][zh?0:1];
+const lvTag=l=>`<span class="lv lv${l}">${lvName(l)}</span>`;
+pref.set("lang",LANG);
+document.documentElement.lang=zh?"zh-Hant-HK":"en";
+document.title=L("ICT MC 練習平台","ICT MC Practice Platform");
+
+/* ----- 題目顯示 ----- */
+function optText(q,k){
+  if(!q.fmt)return q[LANG].opts[k][0];
+  const s=SETS[q.fmt][k],n=s.map(x=>"("+x+")");
+  if(q.fmt==="all3"&&s.length===3)return zh?"(1)、(2) 和 (3)":"(1), (2) and (3)";
+  if(s.length===1)return zh?"只有 "+n[0]:n[0]+" only";
+  return zh?"只有 "+n.join(" 和 "):n.join(" and ")+" only";
+}
+function optWhy(q,k){
+  if(!q.fmt)return q[LANG].opts[k][1];
+  if(k===q._ans)return L("正確。","Correct.");
+  const s=SETS[q.fmt][k],t=q.truth;
+  const wrongIn=s.filter(x=>!t.includes(x)).map(x=>"("+x+")"),miss=t.filter(x=>!s.includes(x)).map(x=>"("+x+")");
+  const parts=[];
+  if(wrongIn.length)parts.push(L("包含錯誤的陳述 "+wrongIn.join("、"),"Includes the incorrect statement"+(wrongIn.length>1?"s ":" ")+wrongIn.join(", ")));
+  if(miss.length)parts.push(L("漏選了正確的陳述 "+miss.join("、"),"Misses the correct statement"+(miss.length>1?"s ":" ")+miss.join(", ")));
+  return parts.join(L("；","; "))+L("。",".");
+}
+function codeBlock(q){
+  const c=(!zh&&q.codeEn)?q.codeEn:q.code;if(!c)return"";
+  return`<pre class="code qcode">${c.split("\n").map((l,k)=>`<span class="ln" data-n="${k+1}">${esc(l)||" "}</span>`).join("")}</pre>`;
+}
+/* state: {chosen, reveal, mode:"practice"|"test"} */
+function qHTML(q,no,st){
+  const d=q[LANG],reveal=st.reveal;
+  const meta=`<div class="qmeta"><span class="qno">${no}</span><span class="small muted">${esc(topicName(q.unit,q.topic))}</span>${lvTag(q.level)}</div>`;
+  const items=q.fmt?`<ol class="stmts">${d.items.map((t,i)=>`<li><span class="mono">(${i+1})</span><span>${t}</span></li>`).join("")}</ol>`:"";
+  const opts=[0,1,2,3].map(k=>{
+    let cls="opt";
+    if(reveal){if(k===q._ans)cls+=" right";else if(k===st.chosen)cls+=" wrong"}
+    else if(k===st.chosen)cls+=" sel";
+    const why=reveal?`<span class="why">${optWhy(q,k)}</span>`:"";
+    return`<button type="button" class="${cls}" data-k="${k}" ${reveal?"disabled":""} aria-pressed="${k===st.chosen}"><span class="lt">${LETTERS[k]}</span><span>${optText(q,k)}</span>${why}</button>`;
+  }).join("");
+  let after="";
+  if(reveal){
+    const ok=st.chosen===q._ans;
+    after=`<div class="fb ${st.preview?"":ok?"ok":"no"}" ${st.preview?'style="background:var(--sunk)"':""}><h4>${st.preview?L("正確答案是 ","The answer is ")+LETTERS[q._ans]+L("。","."):st.chosen==null?L("未有作答。正確答案是 ","Not answered. The answer is ")+LETTERS[q._ans]+L("。","."):ok?L("答對了！","Correct!"):L("答錯了。正確答案是 ","Not quite. The answer is ")+LETTERS[q._ans]+L("。",".")}</h4>
+      ${q.fmt?`<ul class="whylist">${d.itemWhy.map((w,i)=>`<li><span class="mono">(${i+1})</span> ${w}</li>`).join("")}</ul>`:""}
+      ${q.src?`<span class="cite">${L("改編自","Adapted from")} ${esc(q.src)}</span>`:""}</div>`;
+  }
+  return`<div class="mcq" data-q="${q.id}">${meta}<div class="stem">${d.stem}</div>${codeBlock(q)}${items}<div class="opts">${opts}</div>${after}</div>`;
+}
+
+/* ----- 頁面骨架 ----- */
+const demo=S&&S.mode==="demo";
+const userBox=USER?`<span class="who" title="${esc(USER.email)}">${esc(USER.email)}${PROFILE&&PROFILE.cls?" · "+esc(PROFILE.cls)+(PROFILE.no?" ("+esc(PROFILE.no)+")":""):""}</span>${demo?"":`<button type="button" class="btn" id="logoutBtn">${L("登出","Sign out")}</button>`}`:"";
+const header=`<header class="top">
+  <div class="top-row">
+    <div><div class="eyebrow">${L("HKDSE ICT · 卷一甲部 多項選擇題","HKDSE ICT · PAPER 1A MULTIPLE-CHOICE")}</div><h1>${L("MC 練習平台","MC Practice Platform")}</h1></div>
+    <div class="top-tools">${userBox}
+      <button type="button" class="lang-btn" id="langBtn" lang="${zh?"en":"zh-Hant"}">${zh?"⇄ English":"⇄ 中文"}</button>
+      <div class="size-ctl"><span>${L("字體","Text size")}</span><button type="button" id="fontDown" aria-label="${L("縮小字體","Smaller text")}">A−</button><button type="button" id="fontUp" aria-label="${L("放大字體","Larger text")}">A+</button></div>
+    </div>
+  </div>
+  ${demo?`<p class="note warn small">${L("示範模式：未設定 Firebase，所以不用登入，作答紀錄只存於這個瀏覽器。設定方法見 README。","Demo mode: Firebase is not set up, so no sign-in is needed and records are kept only in this browser. See the README for set-up.")}</p>`:""}
+</header>`;
+const footer=`<footer>
+  <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question.")}</p>
+  <p>${L("題庫","Question bank")}: ${QB.length} ${L("題","questions")} · ${Object.keys(UNITS).map(u=>T(UNITS[u])).join(" / ")}</p>
+</footer>`;
+
+function frame(inner){
+  $("#app").innerHTML=header+inner+footer;
+  $("#langBtn").onclick=()=>{LANG=zh?"en":"zh";start()};
+  $("#fontDown").onclick=()=>{sizeIdx=Math.max(0,sizeIdx-1);applySize()};
+  $("#fontUp").onclick=()=>{sizeIdx=Math.min(SIZES.length-1,sizeIdx+1);applySize()};
+  const lo=$("#logoutBtn");if(lo)lo.onclick=async()=>{await S.signOut();USER=null;PROFILE=null;MINE=[];teacherData=null;start()};
+  applySize();
+}
+function applySize(){document.documentElement.style.fontSize=SIZES[sizeIdx]+"px";pref.set("size",SIZES[sizeIdx])}
+
+/* ----- 錯誤／登入／個人資料 ----- */
+if(bootError){frame(`<main><div class="card"><p class="verdict no">${L("平台未能啟動","The platform could not start")}<small>${esc(bootError)}</small></p><p class="small">${L("請檢查 firebase-config.js 的設定及網絡連線。","Check the settings in firebase-config.js and the network connection.")}</p></div></main>`);return}
+if(!USER){
+  frame(`<main><section class="tab"><div class="bench-head"><div class="tag">${L("登入","SIGN IN")}</div><h2>${L("以學校 Google 帳戶登入","Sign in with your school Google account")}</h2>
+    <p class="goal">${L("只接受 @"+esc(CFG.schoolDomain)+" 的帳戶。登入後，你的作答紀錄會保存，老師可以看到全班的答對率。","Only @"+esc(CFG.schoolDomain)+" accounts are accepted. Your answers are saved after you sign in, and your teacher can see the class results.")}</p></div>
+    <div class="card"><div class="row"><button class="btn primary" id="loginBtn">${L("以 Google 帳戶登入","Sign in with Google")}</button></div>
+    ${loginError?`<p class="verdict no">${esc(loginError)}</p>`:""}</div></section></main>`);
+  $("#loginBtn").onclick=async()=>{
+    loginError="";$("#loginBtn").disabled=true;
+    try{const u=await S.signIn();if(u){USER=u;await afterLogin()}}
+    catch(e){loginError=e&&e.code==="domain"?L("只接受 @"+CFG.schoolDomain+" 的學校帳戶，請改用學校帳戶登入。","Only @"+CFG.schoolDomain+" school accounts are accepted. Please sign in with your school account."):e&&e.code==="auth/popup-closed-by-user"?L("登入視窗已關閉，請再試一次。","The sign-in window was closed. Please try again."):L("登入失敗：","Sign-in failed: ")+(e&&(e.code||e.message)||e);start()}
+  };
+  return;
+}
+if(!PROFILE){
+  frame(`<main><section class="tab"><div class="bench-head"><div class="tag">${L("首次使用","FIRST TIME")}</div><h2>${L("填寫班別及學號","Enter your class and class number")}</h2>
+    <p class="goal">${L("老師會按班別查看結果。以後可以在「我的進度」修改。","Your teacher views results by class. You can change this later under My progress.")}</p></div>
+    <div class="card"><form id="profForm" class="formgrid">
+      <label>${L("班別（例：4A）","Class (e.g. 4A)")}<input name="cls" required maxlength="6" autocomplete="off"></label>
+      <label>${L("學號","Class number")}<input name="no" required maxlength="3" inputmode="numeric" autocomplete="off"></label>
+      <div><button class="btn primary">${L("開始使用","Start")}</button></div></form><p id="profMsg" class="small"></p></div></section></main>`);
+  $("#profForm").onsubmit=async e=>{
+    e.preventDefault();const f=new FormData(e.target);
+    const p={cls:String(f.get("cls")).trim().toUpperCase(),no:String(f.get("no")).trim()};
+    try{await S.setProfile(USER,p);PROFILE=p;start()}catch(err){$("#profMsg").innerHTML=`<span style="color:var(--bad)">${L("未能儲存：","Could not save: ")}${esc(err.code||err.message)}</span>`}
+  };
+  return;
+}
+
+/* ----- 主介面 ----- */
+const TABS=[["practice",L("練習","Practice")],["test",L("測驗","Test")],["wrong",L("錯題本","Mistakes")],["progress",L("我的進度","My progress")]];
+if(USER.teacher)TABS.push(["teacher",L("教師統計","Teacher view")]);
+if(!TABS.some(t=>t[0]===TAB))TAB="practice";
+frame(`<nav class="tabs" role="tablist" aria-label="${L("功能","Sections")}">${TABS.map((t,i)=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===TAB}"><span class="n">${i+1}</span>${t[1]}</button>`).join("")}</nav>
+<main>${TABS.map(t=>`<section class="tab" id="tab-${t[0]}" role="tabpanel" ${t[0]===TAB?"":"hidden"}></section>`).join("")}</main>`);
+$$("nav.tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab,true)));
+if(!window.__mcpScroll){window.__mcpScroll=true;addEventListener("scroll",()=>onScroll(),{passive:true})}
+function onScroll(){const nav=$("nav.tabs"),top=$("header.top");if(nav&&top)nav.classList.toggle("stuck",scrollY>top.offsetHeight+8)}
+function showTab(name,scroll){
+  TAB=name;pref.set("tab",name);
+  $$("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));
+  $$("section.tab").forEach(s=>s.hidden=s.id!=="tab-"+name);
+  RENDER[name]();
+  if(scroll)window.scrollTo({top:0});
+}
+
+/* 記錄作答 */
+function record(list){
+  const base={uid:USER.uid,email:USER.email,cls:PROFILE.cls||"",no:PROFILE.no||""};
+  const rows=list.map(a=>({...base,...a}));
+  MINE.push(...rows);
+  return S.addAttempts(USER,rows).catch(e=>{console.error(e);toast(L("未能儲存作答紀錄：","Could not save your answers: ")+(e.code||e.message))});
+}
+function toast(msg){const d=document.createElement("div");d.className="toast";d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),5000)}
+function attemptRow(q,choice,mode,extra){return{qid:q.id,unit:q.unit,topic:q.topic,level:q.level,choice:choice==null?-1:choice,correct:choice===q._ans,mode,ts:Date.now(),...(extra||{})}}
+
+/* 課題及難度選擇 */
+function topicPicker(id,saved){
+  const sel=saved||Object.keys(UNITS.C.topics);
+  return`<fieldset class="pick"><legend>${L("課題","Topics")}</legend><div class="row">${Object.keys(UNITS).map(u=>Object.keys(UNITS[u].topics).map(t=>`<label class="check"><input type="checkbox" name="${id}-topic" value="${u}:${t}" ${sel.includes(t)||sel.includes(u+":"+t)?"checked":""}> ${esc(topicName(u,t))}</label>`).join("")).join("")}</div></fieldset>`;
+}
+const pickedTopics=id=>$$(`input[name="${id}-topic"]:checked`).map(i=>i.value);
+const inTopics=(q,list)=>list.includes(q.unit+":"+q.topic);
+
+/* ========== 1 練習 ========== */
+function renderPractice(){
+  const host=$("#tab-practice");
+  const ps=sess.practice;
+  if(ps&&!ps.done){drawPracticeQ(host);return}
+  if(ps&&ps.done){drawPracticeEnd(host);return}
+  const savedT=JSON.parse(pref.get("pTopics")||"null"),savedL=pref.get("pLevel")||"0",savedN=pref.get("pNum")||"10";
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習模式","PRACTICE")}</div><h2>${L("揀課題及難度，逐題作答","Choose topics and a level, then answer one by one")}</h2>
+    <p class="goal">${L("每答一題即顯示答案，以及每個選項對或錯的原因。未做過的題目會優先出現。","Each answer is marked at once, with the reason each option is right or wrong. Questions you have not done come first.")}</p></div>
+  <div class="card">${topicPicker("p",savedT)}
+    <fieldset class="pick"><legend>${L("難度","Level")}</legend><div class="row">${[[0,L("混合","Mixed")],[1,lvName(1)],[2,lvName(2)],[3,lvName(3)]].map(([v,t])=>`<label class="check"><input type="radio" name="p-level" value="${v}" ${String(v)===savedL?"checked":""}> ${t}</label>`).join("")}</div></fieldset>
+    <fieldset class="pick"><legend>${L("題數","Number of questions")}</legend><div class="row">${["5","10","20"].map(n=>`<label class="check"><input type="radio" name="p-num" value="${n}" ${n===savedN?"checked":""}> ${n}</label>`).join("")}</div></fieldset>
+    <div class="row"><button class="btn primary" id="pStart">${L("開始練習","Start practice")}</button><span class="small muted" id="pAvail"></span></div></div>`;
+  const avail=()=>{const t=pickedTopics("p"),l=+($('input[name="p-level"]:checked')||{}).value||0;return QB.filter(q=>inTopics(q,t)&&(!l||q.level===l))};
+  const upd=()=>{$("#pAvail").textContent=L("符合條件的題目："+avail().length+" 題","Matching questions: "+avail().length)};
+  host.querySelectorAll("input").forEach(i=>i.addEventListener("change",upd));upd();
+  $("#pStart").onclick=()=>{
+    const pool=avail();if(!pool.length){$("#pAvail").innerHTML=`<span style="color:var(--bad)">${L("請最少揀一個課題。","Choose at least one topic.")}</span>`;return}
+    pref.set("pTopics",JSON.stringify(pickedTopics("p")));pref.set("pLevel",$('input[name="p-level"]:checked').value);pref.set("pNum",$('input[name="p-num"]:checked').value);
+    const n=+$('input[name="p-num"]:checked').value,cnt=countByQ(MINE);
+    const order=shuffle(pool).sort((x,y)=>(cnt[x.id]||0)-(cnt[y.id]||0)).slice(0,n);
+    startPractice(order.map(q=>q.id));
+  };
+}
+function startPractice(ids){sess.practice={ids,i:0,chosen:null,score:0,results:[],done:false};showTab("practice",true)}
+function drawPracticeQ(host){
+  const ps=sess.practice,q=QMAP[ps.ids[ps.i]],revealed=ps.chosen!=null;
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習模式","PRACTICE")}</div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><span class="small muted">${L("第 "+(ps.i+1)+" / "+ps.ids.length+" 題","Question "+(ps.i+1)+" of "+ps.ids.length)}</span><span class="score">${L("答對","Correct")} ${ps.score} / ${ps.results.length}</span></div>
+    <div class="bar"><i style="width:${ps.results.length*100/ps.ids.length}%"></i></div>
+    ${qHTML(q,"Q"+(ps.i+1),{chosen:ps.chosen,reveal:revealed})}
+    <div class="row">${revealed?`<button class="btn primary" id="pNext">${ps.i+1<ps.ids.length?L("下一題","Next question"):L("看結果","See results")}</button>`:""}<button class="btn" id="pQuit">${L("結束練習","End practice")}</button></div></div>`;
+  if(!revealed)host.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    const k=+b.dataset.k;ps.chosen=k;const ok=k===q._ans;if(ok)ps.score++;ps.results.push({id:q.id,ok});
+    record([attemptRow(q,k,"practice")]);drawPracticeQ(host);
+    const fb=host.querySelector(".fb");if(fb)fb.scrollIntoView({block:"nearest",behavior:"smooth"});
+  });
+  const nx=$("#pNext");if(nx)nx.onclick=()=>{ps.i++;ps.chosen=null;if(ps.i>=ps.ids.length)ps.done=true;renderPractice();window.scrollTo({top:0})};
+  $("#pQuit").onclick=()=>{if(ps.results.length)ps.done=true;else sess.practice=null;renderPractice()};
+}
+function drawPracticeEnd(host){
+  const ps=sess.practice,wrong=ps.results.filter(r=>!r.ok).map(r=>r.id);
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習完成","PRACTICE DONE")}</div><h2>${L("答對 "+ps.score+" / "+ps.results.length+" 題","You got "+ps.score+" of "+ps.results.length+" right")}</h2></div>
+  <div class="card"><div class="tablewrap"><table><thead><tr><th>${L("題目","Question")}</th><th>${L("課題","Topic")}</th><th>${L("難度","Level")}</th><th>${L("結果","Result")}</th></tr></thead><tbody>
+  ${ps.results.map((r,i)=>{const q=QMAP[r.id];return`<tr class="${r.ok?"pass":"fail"}"><td class="mono">Q${i+1}</td><td>${esc(topicName(q.unit,q.topic))}</td><td>${lvTag(q.level)}</td><td class="res">${r.ok?"✓":"✗"}</td></tr>`}).join("")}</tbody></table></div>
+  <div class="row">${wrong.length?`<button class="btn primary" id="pRedo">${L("重做答錯的 "+wrong.length+" 題","Redo the "+wrong.length+" wrong")}</button>`:""}<button class="btn" id="pNew">${L("新的練習","New practice")}</button></div></div>`;
+  const rd=$("#pRedo");if(rd)rd.onclick=()=>startPractice(shuffle(wrong));
+  $("#pNew").onclick=()=>{sess.practice=null;renderPractice()};
+}
+
+/* ========== 2 測驗 ========== */
+function pickTest(pool,n){
+  const want={1:Math.round(n*.3),3:Math.round(n*.3)};want[2]=n-want[1]-want[3];
+  let out=[];const by={1:[],2:[],3:[]};shuffle(pool).forEach(q=>by[q.level].push(q));
+  [1,2,3].forEach(l=>{out.push(...by[l].splice(0,want[l]))});
+  const rest=shuffle([...by[1],...by[2],...by[3]]);while(out.length<n&&rest.length)out.push(rest.pop());
+  return out.sort((x,y)=>(x.topic+x.level).localeCompare(y.topic+y.level));
+}
+function renderTest(){
+  const host=$("#tab-test"),ts=sess.test;
+  if(ts&&!ts.done){drawTest(host);return}
+  if(ts&&ts.done){drawTestResult(host);return}
+  const savedT=JSON.parse(pref.get("tTopics")||"null"),savedN=pref.get("tNum")||"20";
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗模式","TEST")}</div><h2>${L("限時作答，交卷後才看答案","Timed test with answers after you submit")}</h2>
+    <p class="goal">${L("時限按公開試計算：每題 1.5 分鐘（40 題 60 分鐘）。題目約三成簡單、四成中等、三成困難。時間到會自動交卷。","The time limit follows the public exam: 1.5 minutes per question (40 in 60 minutes). About 30% easy, 40% medium and 30% hard. The test is submitted automatically when time is up.")}</p></div>
+  <div class="card">${topicPicker("t",savedT)}
+    <fieldset class="pick"><legend>${L("題數","Number of questions")}</legend><div class="row">${["10","20","40"].map(n=>`<label class="check"><input type="radio" name="t-num" value="${n}" ${n===savedN?"checked":""}> ${n}${L(" 題（"+fmtTime(n*SEC_PER_Q)+"）"," ("+fmtTime(n*SEC_PER_Q)+")")}</label>`).join("")}</div></fieldset>
+    <div class="row"><button class="btn primary" id="tStart">${L("開始測驗","Start test")}</button><span class="small muted" id="tAvail"></span></div></div>`;
+  const avail=()=>QB.filter(q=>inTopics(q,pickedTopics("t")));
+  const upd=()=>{const a=avail().length,n=+$('input[name="t-num"]:checked').value;$("#tAvail").textContent=L("可用題目："+a+" 題","Available: "+a)+(a<n?L("（題目不足，會出全部 "+a+" 題）"," (not enough; all "+a+" will be used)"):"")};
+  host.querySelectorAll("input").forEach(i=>i.addEventListener("change",upd));upd();
+  $("#tStart").onclick=()=>{
+    const pool=avail();if(!pool.length){$("#tAvail").innerHTML=`<span style="color:var(--bad)">${L("請最少揀一個課題。","Choose at least one topic.")}</span>`;return}
+    pref.set("tTopics",JSON.stringify(pickedTopics("t")));pref.set("tNum",$('input[name="t-num"]:checked').value);
+    const qs=pickTest(pool,+$('input[name="t-num"]:checked').value);
+    sess.test={id:"T"+Date.now(),ids:qs.map(q=>q.id),ans:{},end:Date.now()+qs.length*SEC_PER_Q*1000,done:false,confirm:false};
+    showTab("test",true);
+  };
+}
+function drawTest(host){
+  const ts=sess.test;
+  host.innerHTML=`<div class="testbar"><span class="timer" id="tTimer">${fmtTime((ts.end-Date.now())/1000)}</span><span class="small muted" id="tCount"></span><button class="btn primary" id="tSubmit">${L("交卷","Submit")}</button></div>
+  <div class="card"><div style="display:grid;gap:28px">${ts.ids.map((id,i)=>qHTML(QMAP[id],"Q"+(i+1),{chosen:ts.ans[id],reveal:false})).join("")}</div>
+  <div class="row"><button class="btn primary" id="tSubmit2">${L("交卷","Submit")}</button><span class="small" id="tMsg"></span></div></div>`;
+  const count=()=>{const n=Object.keys(ts.ans).length;$("#tCount").textContent=L("已答 "+n+" / "+ts.ids.length,"Answered "+n+" / "+ts.ids.length)};count();
+  host.querySelectorAll(".mcq").forEach(m=>{const id=m.dataset.q;m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    ts.ans[id]=+b.dataset.k;ts.confirm=false;m.querySelectorAll(".opt").forEach(o=>{const on=+o.dataset.k===ts.ans[id];o.classList.toggle("sel",on);o.setAttribute("aria-pressed",String(on))});count();
+  })});
+  const submit=force=>{
+    const left=ts.ids.length-Object.keys(ts.ans).length;
+    if(left&&!force&&!ts.confirm){ts.confirm=true;$("#tMsg").innerHTML=`<span style="color:var(--warn)">${L("尚有 "+left+" 題未答。再按一次「交卷」確認。","You have "+left+" unanswered. Press Submit again to confirm.")}</span>`;$("#tMsg").scrollIntoView({block:"nearest"});return}
+    finishTest();
+  };
+  $("#tSubmit").onclick=()=>submit(false);$("#tSubmit2").onclick=()=>submit(false);
+  clearInterval(timerId);
+  timerId=setInterval(()=>{const s=(ts.end-Date.now())/1000,el=$("#tTimer");if(el){el.textContent=fmtTime(s);el.classList.toggle("low",s<60)}if(s<=0)finishTest()},500);
+}
+function finishTest(){
+  const ts=sess.test;if(!ts||ts.done)return;clearInterval(timerId);
+  ts.done=true;ts.finished=Date.now();
+  record(ts.ids.map(id=>attemptRow(QMAP[id],ts.ans[id]==null?null:ts.ans[id],"test",{testId:ts.id})));
+  if(TAB==="test")renderTest();
+}
+function drawTestResult(host){
+  const ts=sess.test,qs=ts.ids.map(id=>QMAP[id]);
+  const ok=qs.filter(q=>ts.ans[q.id]===q._ans).length;
+  const byLv=[1,2,3].map(l=>{const a=qs.filter(q=>q.level===l);return[l,a.filter(q=>ts.ans[q.id]===q._ans).length,a.length]});
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗結果","TEST RESULT")}</div><h2>${L("得分 "+ok+" / "+qs.length,"Score "+ok+" / "+qs.length)}（${pct(ok,qs.length)}）</h2></div>
+  <div class="card"><div class="grid3">${byLv.map(([l,a,b])=>`<div class="stat"><div class="k">${lvTag(l)}</div><div class="v">${a} / ${b}</div></div>`).join("")}</div>
+    <div class="row"><button class="btn" id="tNew">${L("新的測驗","New test")}</button>${qs.some(q=>ts.ans[q.id]!==q._ans)?`<button class="btn primary" id="tRedo">${L("練習答錯的題目","Practise the wrong ones")}</button>`:""}</div></div>
+  <div class="card"><h3>${L("逐題檢討","Review")}</h3><div style="display:grid;gap:28px">${qs.map((q,i)=>qHTML(q,"Q"+(i+1),{chosen:ts.ans[q.id],reveal:true})).join("")}</div></div>`;
+  $("#tNew").onclick=()=>{sess.test=null;renderTest()};
+  const rd=$("#tRedo");if(rd)rd.onclick=()=>startPractice(qs.filter(q=>ts.ans[q.id]!==q._ans).map(q=>q.id));
+}
+
+/* ========== 3 錯題本 ========== */
+function renderWrong(){
+  const host=$("#tab-wrong"),last=latestByQ(MINE);
+  const wrong=Object.values(last).filter(a=>!a.correct&&QMAP[a.qid]).map(a=>QMAP[a.qid]);
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("錯題本","MISTAKES")}</div><h2>${L("最近一次答錯的題目","Questions you got wrong last time")}</h2>
+    <p class="goal">${L("重做時答對，題目便會移出錯題本。","A question leaves this list once you answer it correctly.")}</p></div>
+  <div class="card">${wrong.length?`<div class="row"><button class="btn primary" id="wAll">${L("重做全部 "+wrong.length+" 題","Redo all "+wrong.length)}</button></div>
+    <div class="tablewrap"><table><thead><tr><th>${L("課題","Topic")}</th><th>${L("難度","Level")}</th><th>${L("題目","Question")}</th><th></th></tr></thead><tbody>
+    ${wrong.map(q=>`<tr><td class="small">${esc(topicName(q.unit,q.topic))}</td><td>${lvTag(q.level)}</td><td>${q[LANG].stem.replace(/<[^>]+>/g," ").slice(0,70)}…</td><td><button class="btn" data-redo="${q.id}">${L("重做","Redo")}</button></td></tr>`).join("")}</tbody></table></div>`
+    :`<p class="muted">${L("暫時沒有錯題。","No mistakes for now.")}</p>`}</div>`;
+  const all=$("#wAll");if(all)all.onclick=()=>startPractice(shuffle(wrong.map(q=>q.id)));
+  host.querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>startPractice([b.dataset.redo]));
+}
+
+/* ========== 4 我的進度 ========== */
+function renderProgress(){
+  const host=$("#tab-progress"),last=latestByQ(MINE);
+  const tot=MINE.length,ok=MINE.filter(a=>a.correct).length,done=Object.keys(last).filter(id=>QMAP[id]).length;
+  const tests={};MINE.filter(a=>a.testId).forEach(a=>{(tests[a.testId]=tests[a.testId]||{ts:a.ts,n:0,ok:0});tests[a.testId].n++;if(a.correct)tests[a.testId].ok++});
+  const rows=[];Object.keys(UNITS).forEach(u=>Object.keys(UNITS[u].topics).forEach(t=>rows.push([u,t])));
+  const cell=(u,t,l)=>{const a=MINE.filter(x=>x.unit===u&&x.topic===t&&x.level===l),c=a.filter(x=>x.correct).length,bank=QB.filter(q=>q.unit===u&&q.topic===t&&q.level===l).length,seen=QB.filter(q=>q.unit===u&&q.topic===t&&q.level===l&&last[q.id]).length;
+    return`<td><div class="mono">${pct(c,a.length)}</div><div class="small muted">${L("已做 "+seen+" / "+bank+" 題","Done "+seen+" / "+bank)}</div></td>`};
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("我的進度","MY PROGRESS")}</div><h2>${L("各課題的答對率","Accuracy by topic")}</h2></div>
+  <div class="card"><div class="grid3">
+    <div class="stat"><div class="k">${L("作答次數","Answers")}</div><div class="v">${tot}</div></div>
+    <div class="stat"><div class="k">${L("整體答對率","Overall accuracy")}</div><div class="v">${pct(ok,tot)}</div></div>
+    <div class="stat"><div class="k">${L("做過的題目","Questions tried")}</div><div class="v">${done} / ${QB.length}</div></div></div>
+    <div class="tablewrap"><table><thead><tr><th>${L("課題","Topic")}</th>${[1,2,3].map(l=>`<th>${lvName(l)}</th>`).join("")}</tr></thead><tbody>
+    ${rows.map(([u,t])=>`<tr><td>${esc(topicName(u,t))}</td>${[1,2,3].map(l=>cell(u,t,l)).join("")}</tr>`).join("")}</tbody></table></div></div>
+  <div class="card"><h3>${L("測驗紀錄","Test history")}</h3>${Object.keys(tests).length?`<div class="tablewrap"><table><thead><tr><th>${L("日期","Date")}</th><th>${L("得分","Score")}</th></tr></thead><tbody>
+    ${Object.values(tests).sort((a,b)=>b.ts-a.ts).map(x=>`<tr><td class="mono">${new Date(x.ts).toLocaleString(zh?"zh-HK":"en-GB")}</td><td class="mono">${x.ok} / ${x.n}（${pct(x.ok,x.n)}）</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">${L("未有測驗紀錄。","No tests yet.")}</p>`}</div>
+  <div class="card"><h3>${L("班別及學號","Class and class number")}</h3><form id="profEdit" class="formgrid">
+    <label>${L("班別","Class")}<input name="cls" value="${esc(PROFILE.cls||"")}" required maxlength="6"></label>
+    <label>${L("學號","Class number")}<input name="no" value="${esc(PROFILE.no||"")}" required maxlength="3" inputmode="numeric"></label>
+    <div><button class="btn">${L("儲存","Save")}</button></div></form><p class="small" id="profEditMsg"></p></div>`;
+  $("#profEdit").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const p={cls:String(f.get("cls")).trim().toUpperCase(),no:String(f.get("no")).trim()};
+    try{await S.setProfile(USER,p);PROFILE=p;$("#profEditMsg").textContent=L("已儲存。之後的作答會用新的班別及學號。","Saved. New answers will use this class and number.")}catch(err){$("#profEditMsg").textContent=L("未能儲存：","Could not save: ")+(err.code||err.message)}};
+}
+
+/* ========== 5 教師統計 ========== */
+function renderTeacher(){
+  const host=$("#tab-teacher");
+  if(!teacherData){
+    host.innerHTML=`<div class="bench-head"><div class="tag">${L("教師統計","TEACHER VIEW")}</div><h2>${L("全班作答分析","Class results")}</h2></div><div class="card"><p class="loading">${L("載入中……","Loading…")}</p></div>`;
+    Promise.all([S.allAttempts(),S.allUsers()]).then(([a,u])=>{teacherData={a,u};if(TAB==="teacher")renderTeacher()})
+      .catch(e=>{host.querySelector(".card").innerHTML=`<p class="verdict no">${L("未能讀取數據","Could not read the data")}<small>${esc(e.code||e.message)}${L("。請確認 firestore.rules 的教師電郵已包括你的帳戶。",". Check that your email is listed as a teacher in firestore.rules.")}</small></p>`});
+    return;
+  }
+  const all=teacherData.a;
+  const classes=[...new Set(all.map(a=>a.cls).filter(Boolean))].sort();
+  const fc=pref.get("tcCls")||"",ft=pref.get("tcTopic")||"",fm=pref.get("tcMode")||"";
+  const A=all.filter(a=>(!fc||a.cls===fc)&&(!ft||(a.unit+":"+a.topic)===ft)&&(!fm||a.mode===fm));
+  const students={};A.forEach(a=>{const s=students[a.email]=students[a.email]||{email:a.email,cls:a.cls,no:a.no,n:0,ok:0,top:{}};s.n++;if(a.correct)s.ok++;const k=a.unit+":"+a.topic;s.top[k]=s.top[k]||[0,0];s.top[k][1]++;if(a.correct)s.top[k][0]++});
+  const perQ={};A.forEach(a=>{const p=perQ[a.qid]=perQ[a.qid]||{n:0,ok:0,c:[0,0,0,0],blank:0};p.n++;if(a.correct)p.ok++;if(a.choice>=0)p.c[a.choice]++;else p.blank++});
+  const qrows=Object.keys(perQ).filter(id=>QMAP[id]).map(id=>({q:QMAP[id],...perQ[id]})).sort((x,y)=>x.ok/x.n-y.ok/y.n);
+  const ok=A.filter(a=>a.correct).length;
+  const opt=(v,t,cur)=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(t)}</option>`;
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("教師統計","TEACHER VIEW")}</div><h2>${L("全班作答分析","Class results")}</h2>
+    <p class="goal">${L("題目按答對率由低至高排列。按「查看」可看題目及各選項的解釋。","Questions are sorted from lowest to highest accuracy. Press View to see the question and option explanations.")}</p></div>
+  <div class="card"><div class="row filters">
+    <label>${L("班別","Class")} <select id="fCls">${opt("",L("全部","All"),fc)}${classes.map(c=>opt(c,c,fc)).join("")}</select></label>
+    <label>${L("課題","Topic")} <select id="fTopic">${opt("",L("全部","All"),ft)}${Object.keys(UNITS).map(u=>Object.keys(UNITS[u].topics).map(t=>opt(u+":"+t,topicName(u,t),ft)).join("")).join("")}</select></label>
+    <label>${L("模式","Mode")} <select id="fMode">${opt("",L("全部","All"),fm)}${opt("practice",L("練習","Practice"),fm)}${opt("test",L("測驗","Test"),fm)}</select></label>
+    <button class="btn" id="tcReload">${L("重新載入","Reload")}</button><button class="btn" id="tcCsv">${L("匯出 CSV","Export CSV")}</button></div>
+    <div class="grid3"><div class="stat"><div class="k">${L("學生人數","Students")}</div><div class="v">${Object.keys(students).length}</div></div>
+      <div class="stat"><div class="k">${L("作答次數","Answers")}</div><div class="v">${A.length}</div></div>
+      <div class="stat"><div class="k">${L("整體答對率","Overall accuracy")}</div><div class="v">${pct(ok,A.length)}</div></div></div></div>
+  <div class="card"><h3>${L("題目分析","Question analysis")}</h3>${qrows.length?`<div class="tablewrap"><table><thead><tr><th>${L("題號","ID")}</th><th>${L("課題","Topic")}</th><th>${L("難度","Level")}</th><th>${L("作答","Answers")}</th><th>${L("答對率","Accuracy")}</th><th>${L("各選項比例","Option split")}</th><th></th></tr></thead><tbody>
+    ${qrows.map(r=>{const maxWrong=[0,1,2,3].filter(k=>k!==r.q._ans).sort((x,y)=>r.c[y]-r.c[x])[0];
+      return`<tr><td class="mono">${r.q.id}</td><td class="small">${esc(topicName(r.q.unit,r.q.topic))}</td><td>${lvTag(r.q.level)}</td><td class="num">${r.n}</td><td class="num"><b>${pct(r.ok,r.n)}</b></td>
+      <td><div class="dist">${[0,1,2,3].map(k=>`<span class="${k===r.q._ans?"c":k===maxWrong&&r.c[k]?"w":""}">${LETTERS[k]} ${pct(r.c[k],r.n)}</span>`).join("")}${r.blank?`<span>${L("未答","Blank")} ${pct(r.blank,r.n)}</span>`:""}</div></td>
+      <td><button class="btn" data-view="${r.q.id}">${L("查看","View")}</button></td></tr><tr class="qprev" id="prev-${r.q.id}" hidden><td colspan="7"></td></tr>`}).join("")}</tbody></table></div>
+      <p class="small muted">${L("綠色為正確答案；紅色為最多人選的錯誤選項。","Green is the correct answer; red is the most chosen wrong option.")}</p>`:`<p class="muted">${L("未有作答紀錄。","No answers yet.")}</p>`}</div>
+  <div class="card"><h3>${L("學生表現","Students")}</h3>${Object.keys(students).length?`<div class="tablewrap"><table><thead><tr><th>${L("班別","Class")}</th><th>${L("學號","No.")}</th><th>${L("電郵","Email")}</th><th>${L("作答","Answers")}</th><th>${L("答對率","Accuracy")}</th><th>${L("最弱課題","Weakest topic")}</th></tr></thead><tbody>
+    ${Object.values(students).sort((a,b)=>(a.cls+String(a.no).padStart(3,"0")).localeCompare(b.cls+String(b.no).padStart(3,"0"))).map(s=>{
+      const w=Object.entries(s.top).filter(([,v])=>v[1]>=3).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1])[0];
+      return`<tr><td>${esc(s.cls)}</td><td class="num">${esc(s.no)}</td><td class="small">${esc(s.email)}</td><td class="num">${s.n}</td><td class="num">${pct(s.ok,s.n)}</td><td class="small">${w?esc(topicName(...w[0].split(":")))+"（"+pct(w[1][0],w[1][1])+"）":"—"}</td></tr>`}).join("")}</tbody></table></div>
+      <p class="small muted">${L("最弱課題只計算作答 3 次或以上的課題。","Weakest topic only counts topics with 3 or more answers.")}</p>`:`<p class="muted">${L("未有作答紀錄。","No answers yet.")}</p>`}</div>`;
+  $("#fCls").onchange=e=>{pref.set("tcCls",e.target.value);renderTeacher()};
+  $("#fTopic").onchange=e=>{pref.set("tcTopic",e.target.value);renderTeacher()};
+  $("#fMode").onchange=e=>{pref.set("tcMode",e.target.value);renderTeacher()};
+  $("#tcReload").onclick=()=>{teacherData=null;renderTeacher()};
+  $("#tcCsv").onclick=()=>{
+    const head=["time","class","no","email","qid","topic","level","mode","choice","correct","testId"];
+    const lines=[head.join(",")].concat(A.map(a=>[new Date(a.ts).toISOString(),a.cls,a.no,a.email,a.qid,a.unit+"("+a.topic+")",a.level,a.mode,a.choice>=0?LETTERS[a.choice]:"",a.correct?1:0,a.testId||""].map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")));
+    const blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ict-mc-results.csv";document.body.appendChild(a);a.click();a.remove();
+  };
+  host.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.view,row=$("#prev-"+id);row.hidden=!row.hidden;
+    if(!row.hidden&&!row.firstElementChild.innerHTML)row.firstElementChild.innerHTML=qHTML(QMAP[id],id,{chosen:null,reveal:true,preview:true});
+  });
+}
+
+const RENDER={practice:renderPractice,test:renderTest,wrong:renderWrong,progress:renderProgress,teacher:renderTeacher};
+showTab(TAB,false);
+}
+
+async function afterLogin(){
+  try{PROFILE=await S.getProfile(USER);MINE=await S.myAttempts(USER)}
+  catch(e){bootError=(e.code||e.message)+"";}
+  start();
+}
+
+async function boot(){
+  try{
+    S=CFG.firebase?await makeFirebaseStore():LocalStore;
+    USER=await S.init();
+    if(USER){await afterLogin();return}
+  }catch(e){console.error(e);bootError=String(e&&(e.code||e.message)||e)}
+  start();
+}
+boot();
+})();
