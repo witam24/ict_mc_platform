@@ -726,14 +726,12 @@ if(!window.__mcpLeave){window.__mcpLeave=true;
   document.addEventListener("visibilitychange",()=>{
     if(!testActive())return;
     const ts=sess.test;
-    if(document.visibilityState==="hidden"){ts.away=(ts.away||0)+1;if(ts.away>=2)finishTest();return}
-    if(ts.away===1)infoDialog(`<h3>${L("你剛才離開了測驗頁面","You left the test page")}</h3><p>${L("測驗期間請不要切換到其他分頁或程式。<b>再離開一次便會結束測驗並自動交卷。</b>","Do not switch to other tabs or apps during the test. <b>If you leave again, the test ends and is submitted automatically.</b>")}</p>`,[{label:L("繼續作答","Keep working"),primary:true}]);
-    else if(ts.done&&TAB==="test")renderTest();
+    if(document.visibilityState==="hidden"){ts.away=1;finishTest()}
   });
 }
 function finishTest(){
   const ts=sess.test;if(!ts||ts.done)return;clearInterval(timerId);
-  ts.done=true;ts.finished=Date.now();ts.autoLeft=(ts.away||0)>=2;
+  ts.done=true;ts.finished=Date.now();ts.autoLeft=!!ts.away;
   record(ts.ids.map(id=>attemptRow(QMAP[id],ts.ans[id]==null?null:ts.ans[id],"test",{testId:ts.id})));
   if(TAB==="test")renderTest();
 }
@@ -741,7 +739,7 @@ function drawTestResult(host){
   const ts=sess.test,qs=ts.ids.map(id=>QMAP[id]);
   const ok=qs.filter(q=>ts.ans[q.id]===q._ans).length;
   const byTp=[...new Set(qs.map(q=>q.unit+":"+q.topic))].sort().map(k=>{const a=qs.filter(q=>q.unit+":"+q.topic===k);return[k,a.filter(q=>ts.ans[q.id]===q._ans).length,a.length]});
-  host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗結果","TEST RESULT")}</div><h2>${L("得分 "+ok+" / "+qs.length,"Score "+ok+" / "+qs.length)}（${pct(ok,qs.length)}）</h2>${ts.autoLeft?`<p class="note warn small">${L("你在測驗期間兩次離開測驗頁面，測驗已自動結束並交卷。","You left the test page twice, so the test ended and was submitted automatically.")}</p>`:""}</div>
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗結果","TEST RESULT")}</div><h2>${L("得分 "+ok+" / "+qs.length,"Score "+ok+" / "+qs.length)}（${pct(ok,qs.length)}）</h2>${ts.autoLeft?`<p class="note warn small">${L("你在測驗期間離開了測驗頁面（切換到其他分頁或程式），測驗已自動結束並交卷。","You left the test page (switched to another tab or app) during the test, so the test ended and was submitted automatically.")}</p>`:""}</div>
   <div class="card"><div class="grid3">${byTp.map(([k,a,b])=>`<div class="stat"><div class="k">${esc(topicName(...k.split(":")))}</div><div class="v">${a} / ${b}</div></div>`).join("")}</div>
     <div class="row"><button class="btn" id="tNew">${L("新的測驗","New test")}</button>${qs.some(q=>ts.ans[q.id]!==q._ans)?`<button class="btn primary" id="tRedo">${L("練習答錯的題目","Practise the wrong ones")}</button>`:""}</div></div>
   <div class="card"><h3>${L("逐題檢討","Review")}</h3><div style="display:grid;gap:28px">${qs.map((q,i)=>qHTML(q,"Q"+(i+1),{chosen:ts.ans[q.id],reveal:true})).join("")}</div></div>`;
