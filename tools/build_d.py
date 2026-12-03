@@ -9,6 +9,8 @@ def C(topic, src, fmt, truth, zh, en, items, code=None, codeEn=None, run=None):
     QS.append(dict(topic=topic, src=src, fmt=fmt, truth=truth, zh=zh, en=en, items=items, code=code, codeEn=codeEn, run=run))
 def k(s):  # code span
     return '<code>' + s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;') + '</code>'
+def kb(s):  # 多行程式碼（選項內以多行顯示）
+    return '<code class="blk">' + s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;') + '</code>'
 OK, OKE = '正確。', 'Correct. '
 
 # ======================= D(a) 問題建構和分析 =======================
@@ -155,10 +157,10 @@ Q('b', '', '執行以下程式後，輸出是甚麼？', 'What is the output of 
 
 Q('b', '〔2020 1B Q2(b)〕', '下列哪段程式碼可以交換變量 a 和 b 的值？',
   'Which code swaps the values of the variables a and b?',
-  [(k('a = b; b = a'), k('a = b; b = a'), '執行 a = b 後 a 原本的值已經遺失，結果兩個變量都是 b 的值。', 'After a = b the old value of a is lost, so both variables end up with the value of b.'),
-   (k('temp = a; b = a; a = temp'), k('temp = a; b = a; a = temp'), '結果兩個變量都是 a 原本的值。', 'Both variables end up with the old value of a.'),
-   (k('temp = a; a = b; b = temp'), k('temp = a; a = b; b = temp'), OK + '先把 a 存入暫存變量，才把 b 的值放入 a。', OKE + 'a is saved in a temporary variable before b is copied into a.'),
-   (k('a = temp; temp = b; b = a'), k('a = temp; temp = b; b = a'), '第一句使用 temp 時 temp 還未有值。', 'temp has no value yet when it is used in the first statement.')], 2,
+  [(kb('a = b\nb = a'), kb('a = b\nb = a'), '執行 a = b 後 a 原本的值已經遺失，結果兩個變量都是 b 的值。', 'After a = b the old value of a is lost, so both variables end up with the value of b.'),
+   (kb('temp = a\nb = a\na = temp'), kb('temp = a\nb = a\na = temp'), '結果兩個變量都是 a 原本的值。', 'Both variables end up with the old value of a.'),
+   (kb('temp = a\na = b\nb = temp'), kb('temp = a\na = b\nb = temp'), OK + '先把 a 存入暫存變量，才把 b 的值放入 a。', OKE + 'a is saved in a temporary variable before b is copied into a.'),
+   (kb('a = temp\ntemp = b\nb = a'), kb('a = temp\ntemp = b\nb = a'), '第一句使用 temp 時 temp 還未有值。', 'temp has no value yet when it is used in the first statement.')], 2,
   run=('swap', None))
 
 Q('b', '', '設 A = 3、B = 5。執行以下算法後，A 和 B 的值是甚麼？',
@@ -247,8 +249,7 @@ Q('b', '〔2019 1A Q31〕', '執行以下程式後，輸出是甚麼？', 'What 
    (k('[7, 2, 4, 8, 10]'), k('[7, 2, 4, 8, 10]'), '2 和 4 比 7 小，不會移動。', '2 and 4 are smaller than 7 and do not move.')], 2,
   code='M = [2, 4, 8, 10, 0]\nL = 7\ni = 4\nwhile i > 0 and M[i - 1] > L:\n    M[i] = M[i - 1]\n    i = i - 1\nM[i] = L\nprint(M)', run=([], '[2, 4, 7, 8, 10]'))
 
-Q('b', '', '以下程式刪除列表 A 中索引 2 的元素，n 是有效元素的數目。執行後，輸出是甚麼？',
-  'The program below deletes the element at index 2 of list A, and n is the number of valid elements. What is the output?',
+Q('b', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
   [(k('[5, 9, 7, 1]'), k('[5, 9, 7, 1]'), '刪除是把元素向左移，列表本身的大小不變，最後一個位置仍保留 1。', 'Deleting moves elements left; the list keeps its size, so the last place still holds 1.'),
    (k('[5, 9, 7, 1, 1]'), k('[5, 9, 7, 1, 1]'), OK + '7 和 1 向左移一位，n 減為 4 表示只有前 4 個元素有效，但列表的大小不變。', OKE + '7 and 1 move one place left and n becomes 4, so only the first 4 are valid, but the list keeps its size.'),
    (k('[5, 9, 3, 7, 1]'), k('[5, 9, 3, 7, 1]'), '循環把 A[3]、A[4] 向左移，A 已改變。', 'The loop moves A[3] and A[4] left, so A has changed.'),
@@ -408,8 +409,7 @@ Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of 
    (k('-5'), k('-5'), '-5 不大於 0，big 不會被更新。', '-5 is not larger than 0, so big is not updated.')], 1,
   code='nums = [-5, -2, -9, -1]\nbig = 0\nfor n in nums:\n    if n > big:\n        big = n\nprint(big)', run=([], '0'))
 
-Q('c', '', '以下程式統計氣溫低於 12.0 °C 的日數。執行後，輸出是甚麼？',
-  'The program below counts the days with a temperature below 12.0 °C. What is the output?',
+Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
   [(k('1'), k('1'), '9.8 和 11.9 都低於 12.0。', 'Both 9.8 and 11.9 are below 12.0.'),
    (k('2'), k('2'), OK + '只有 9.8 和 11.9 小於 12.0；12.0 本身不計算。', OKE + 'Only 9.8 and 11.9 are less than 12.0; 12.0 itself does not count.'),
    (k('3'), k('3'), '把 12.0 也計算在內；條件是 &lt; 而不是 &lt;=。', '12.0 was counted too, but the condition is &lt;, not &lt;=.'),
@@ -504,12 +504,12 @@ Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of 
   code='A = [4, 8, 1, 6]\ns = ""\nfor i in range(len(A) - 1, -1, -1):\n    s = s + str(A[i])\nprint(s)', run=([], '6184'))
 
 C('c', '', 'all3', [2, 3],
-  '以下函數判斷 y 年是否閏年。下列哪些年份會令函數傳回 True？',
-  'The function below decides whether year y is a leap year. Which of the following years make it return True?',
-  [('1900', '1900', 'False：1900 可被 100 整除，但不能被 400 整除。', 'False: 1900 divides by 100 but not by 400.'),
-   ('2024', '2024', 'True：可被 4 整除，但不能被 100 整除。', 'True: it divides by 4 but not by 100.'),
-   ('2000', '2000', 'True：可被 400 整除。', 'True: it divides by 400.')],
-  code='def leap(y):\n    return (y % 4 == 0 and y % 100 != 0) or y % 400 == 0', run=('leap', None))
+  '下列哪些 y 的值會令以下函數 f 傳回 True？',
+  'Which of the following values of y make the function f below return True?',
+  [('1900', '1900', 'False：1900 % 4 == 0 但 1900 % 100 == 0，左邊為 False；1900 % 400 不等於 0，右邊亦為 False。', 'False: 1900 % 4 == 0 but 1900 % 100 == 0, so the left side is False; 1900 % 400 is not 0, so the right side is False too.'),
+   ('2024', '2024', 'True：2024 % 4 == 0 而且 2024 % 100 != 0，左邊為 True。', 'True: 2024 % 4 == 0 and 2024 % 100 != 0, so the left side is True.'),
+   ('2000', '2000', 'True：左邊為 False（2000 % 100 == 0），但 2000 % 400 == 0，右邊為 True。', 'True: the left side is False (2000 % 100 == 0), but 2000 % 400 == 0, so the right side is True.')],
+  code='def f(y):\n    return (y % 4 == 0 and y % 100 != 0) or y % 400 == 0', run=('leap', None))
 
 Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
   [(k('3 10'), k('3 10'), OK + 'balance 依次是 70、40、10；balance = 10 時 10 >= 30 不成立，循環停止，n = 3。', OKE + 'balance goes 70, 40, 10; at 10, 10 >= 30 is false, so the loop stops with n = 3.'),
@@ -540,24 +540,21 @@ Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of 
    (k('[5, 2, 1, 8]'), k('[5, 2, 1, 8]'), 'i = 0 時 5 和 2 已經交換。', 'When i = 0, 5 and 2 are already swapped.')], 1,
   code='A = [5, 2, 8, 1]\nfor i in range(3):\n    if A[i] > A[i + 1]:\n        t = A[i]\n        A[i] = A[i + 1]\n        A[i + 1] = t\nprint(A)', run=([], '[2, 5, 1, 8]'))
 
-Q('c', '', '電話月費計劃：通話 200 分鐘或以下收 $98；200 至 400 分鐘，超出 200 分鐘的部分每分鐘加收 $0.2；超過 400 分鐘另有收費。執行以下程式後，fee 的值是多少？',
-  'A phone plan charges $98 for up to 200 minutes; from 200 to 400 minutes, each minute above 200 costs $0.2 more; above 400 minutes there is another charge. What is the value of fee after the program runs?',
+Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
   [('70', '70', '這是 350 × 0.2；只有超出 200 分鐘的部分才按每分鐘收費，而且要加上 $98。', 'This is 350 × 0.2; only minutes above 200 are charged per minute, and $98 must be added.'),
    ('168', '168', '這是 98 + 350 × 0.2；只有超出 200 分鐘的 150 分鐘才加收。', 'This is 98 + 350 × 0.2; only the 150 minutes above 200 are charged.'),
    ('128', '128', OK + '350 不大於 400，執行 elif：98 + (350 − 200) × 0.2 = 98 + 30 = 128。', OKE + '350 is not above 400, so elif runs: 98 + (350 − 200) × 0.2 = 98 + 30 = 128.'),
    ('98', '98', '350 超過 200，第一個條件不成立。', '350 is above 200, so the first condition is false.')], 2,
   code='mins = 350\nif mins <= 200:\n    fee = 98\nelif mins <= 400:\n    fee = 98 + (mins - 200) * 0.2\nelse:\n    fee = 138 + (mins - 400) * 0.1\nprint(fee)', run=([], '128.0'))
 
-Q('c', '', '以下程式統計及格（50 分或以上）的人數。執行後，輸出是甚麼？',
-  'The program below counts the passes (50 or above). What is the output?',
+Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
   [(k('2'), k('2'), '50 分也是及格，條件是 >=。', '50 is also a pass, as the condition is >=.'),
    (k('3'), k('3'), OK + '78、50、90 都大於或等於 50。', OKE + '78, 50 and 90 are all 50 or above.'),
    (k('4'), k('4'), '49 不及格。', '49 is not a pass.'),
    (k('6'), k('6'), '只有及格的分數才會令 count 加 1。', 'count only goes up for passes.')], 1,
   code='marks = [45, 78, 50, 32, 90, 49]\ncount = 0\nfor m in marks:\n    if m >= 50:\n        count = count + 1\nprint(count)', run=([], '3'))
 
-Q('c', '〔2025 1B Q8〕', '以下程式刪去最高及最低分，再計算其餘三個分數的平均分。執行後，輸出是甚麼？',
-  'The program below drops the highest and lowest marks and averages the other three. What is the output?',
+Q('c', '〔2025 1B Q8〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
   [('6.8', '6.8', '這是五個分數的平均分，沒有刪去最高及最低分。', 'This is the average of all five marks, without dropping the highest and lowest.'),
    ('6.25', '6.25', '只刪去了最高分，再除以 4。', 'Only the highest was dropped, then divided by 4.'),
    ('4.2', '4.2', '刪去兩個分數後只剩三個，應除以 3 而不是 5。', 'After dropping two marks three are left, so divide by 3, not 5.'),
@@ -864,7 +861,7 @@ def check(q):
         res = [good(strip(o[0])) for o in q['opts']]
         assert res == [i == q['ans'] for i in range(4)], res; return 'ok'
     if tag == 'leap':
-        g = {}; exec(q['code'], g); res = [g['leap'](y) for y in (1900, 2024, 2000)]
+        g = {}; exec(q['code'], g); res = [g['f'](y) for y in (1900, 2024, 2000)]
         assert [i + 1 for i, v in enumerate(res) if v] == q['truth']; return 'ok'
     if tag == 'range20':
         res = [sum(eval(strip(o[0]))) == 110 for o in q['opts']]
