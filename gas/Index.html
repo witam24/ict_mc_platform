@@ -699,7 +699,7 @@ function attemptRow(q,choice,mode,extra){return{qid:q.id,unit:q.unit,topic:q.top
 const unitsWithQ=()=>Object.keys(UNITS).filter(u=>QB.some(q=>q.unit===u));
 function topicPicker(id,saved){
   const us=unitsWithQ();
-  const sel=saved||Object.keys(UNITS[us[0]].topics).map(t=>us[0]+":"+t);
+  const sel=saved||[];   /* 預設不選取任何單元 */
   const on=(u,t)=>sel.includes(u+":"+t)||(u==="C"&&sel.includes(t));
   const cnt=(u,t)=>QB.filter(q=>q.unit===u&&(t==null||q.topic===t)).length;
   return`<fieldset class="pick"><legend>${L("單元及課題","Units and topics")}</legend><div class="units">${us.map(u=>`<div class="unitpick">
