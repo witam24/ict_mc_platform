@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="utf-8">
+<title>ICT MC 練習平台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<style>
+/* Layout: numbered tabs, one "lab bench" per tab; every bench pairs a requirement with an editor students run and check. */
+:root{
+  --paper:#EEF2EF; --surface:#FFFFFF; --sunk:#E3E9E5; --ink:#18212B; --muted:#56616B; --line:#CDD6D1;
+  --accent:#0E6B66; --accent-soft:#D5ECE9;
+  --ok:#2F7D3A; --ok-soft:#DDF0DF; --bad:#B42318; --bad-soft:#FBE3E0; --warn:#9A5B00; --warn-soft:#FBEED6;
+  --syn:#7A4FD0; --run:#C8372D; --log:#0E6B66;
+  --code-bg:#1C232D; --code-fg:#E6EDF3; --code-dim:#7D8A99; --code-hl:#2D3A4A; --code-kw:#F0A86B; --code-str:#9ED69B; --code-num:#8FC7FF; --code-com:#7D8A99; --code-cur:#3B4A2A;
+  --f-display:"Noto Serif TC","Songti TC","PMingLiU",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#11171C; --surface:#182129; --sunk:#0D1317; --ink:#E5ECEA; --muted:#9AA8AE; --line:#2B3842;
+  --accent:#5CC4BB; --accent-soft:#163A38;
+  --ok:#6FD07D; --ok-soft:#173523; --bad:#FF8A7E; --bad-soft:#3E1C19; --warn:#F2B75E; --warn-soft:#3A2A10;
+  --syn:#B79BFF; --run:#FF8A7E; --log:#5CC4BB;
+  --code-bg:#0B1015; --code-hl:#1F2B38; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#11171C; --surface:#182129; --sunk:#0D1317; --ink:#E5ECEA; --muted:#9AA8AE; --line:#2B3842;
+  --accent:#5CC4BB; --accent-soft:#163A38;
+  --ok:#6FD07D; --ok-soft:#173523; --bad:#FF8A7E; --bad-soft:#3E1C19; --warn:#F2B75E; --warn-soft:#3A2A10;
+  --syn:#B79BFF; --run:#FF8A7E; --log:#5CC4BB;
+  --code-bg:#0B1015; --code-hl:#1F2B38; color-scheme:dark}
+
+html{font-size:16px}
+*{box-sizing:border-box;font-variant-ligatures:none}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:1rem;line-height:1.7;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 64px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--paper)}
+.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.3;margin:0}
+h1{font-size:clamp(1.8rem,4.5vw,2.6rem);font-weight:900}
+h2{font-size:clamp(1.4rem,3vw,1.8rem);font-weight:900}
+h3{font-size:1.15rem;font-weight:700}
+p{margin:0}
+code,.mono,pre,textarea.ed{font-family:var(--f-mono)}
+:not(pre)>code{background:var(--sunk);padding:1px 5px;border-radius:4px;font-size:.9em}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.cite{color:var(--muted);font-size:.8rem;white-space:nowrap}
+.muted{color:var(--muted)}
+.small{font-size:.875rem}
+[hidden]{display:none!important}
+
+/* header + tabs */
+header.top{padding-block:28px 0;display:grid;gap:6px}
+.top-row{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top-tools{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.eyebrow{font-size:.8rem;letter-spacing:.12em;color:var(--accent);font-weight:700}
+.lang-btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:4px 12px;cursor:pointer;font-weight:500;font-size:.9rem}
+.lang-btn:hover{border-color:var(--accent);color:var(--accent)}
+.size-ctl{display:flex;align-items:center;gap:6px;font-size:.85rem;color:var(--muted)}
+.size-ctl button{width:2.3rem;height:2rem;border:1px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;font-weight:700}
+.size-ctl button:hover{border-color:var(--accent);color:var(--accent)}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--paper);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-bottom:2px solid var(--line);margin:14px 0 24px}
+nav.tabs button{flex:none;background:none;border:0;padding:10px 14px 9px;cursor:pointer;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
+nav.tabs button .n{font-family:var(--f-mono);font-size:.8em;margin-right:6px;color:var(--line)}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+nav.tabs button[aria-selected="true"] .n{color:var(--accent)}
+nav.tabs button:hover{color:var(--ink)}
+
+section.tab{display:grid;gap:20px}
+.bench-head{display:grid;gap:8px}
+.bench-head .tag{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.1em;color:var(--accent);font-weight:600}
+.goal{max-width:70ch;color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:14px;min-width:0}
+.scene{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.pill{font-size:.75rem;font-weight:700;letter-spacing:.06em;padding:2px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.note{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 14px;border-radius:0 8px 8px 0;font-size:.95rem}
+.note.warn{border-color:var(--warn);background:var(--warn-soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+/* static code */
+pre.code{margin:0;background:var(--code-bg);color:var(--code-fg);border-radius:10px;padding:12px 0;overflow-x:auto;font-size:.875rem;line-height:1.65}
+pre.code .ln{display:block;padding:0 16px 0 0;white-space:pre}
+pre.code .ln::before{content:attr(data-n);display:inline-block;width:2.6em;padding-right:.9em;text-align:right;color:var(--code-dim);user-select:none}
+.kw{color:var(--code-kw)}.st{color:var(--code-str)}.nu{color:var(--code-num)}.cm{color:var(--code-com);font-style:italic}
+
+/* buttons */
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:8px;cursor:pointer;font-size:.875rem;font-weight:500;line-height:1.3}
+.btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--surface)}
+.btn.primary:hover:not(:disabled){color:var(--surface);filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+
+/* tables */
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{font-size:.8rem;color:var(--muted);font-weight:700;letter-spacing:.04em}
+td.num,td.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+td pre{margin:0;font-family:var(--f-mono);font-size:.85rem;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* task list layout (left list + main) */
+.tasks{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:16px;align-items:start}
+.tlist{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;gap:2px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px)}
+.tlist button{display:grid;grid-template-columns:1.8rem minmax(0,1fr) 1.2rem;gap:6px;align-items:center;text-align:left;border:0;background:none;border-radius:8px;padding:7px 8px;cursor:pointer}
+.tlist button:hover{background:var(--sunk)}
+.tlist button.cur{background:var(--accent-soft)}
+.tlist .qn{font-family:var(--f-mono);font-size:.8rem;color:var(--muted)}
+.tlist button.cur .qn{color:var(--accent);font-weight:600}
+.tlist .qt{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlist .qs{color:var(--ok);font-weight:700;text-align:center}
+.tlist .prog{font-size:.8rem;color:var(--muted);padding:6px 8px 4px}
+@media (max-width:860px){
+  .tasks{grid-template-columns:minmax(0,1fr)}
+  .tlist{position:static;display:flex;flex-wrap:wrap;gap:4px}
+  .tlist button{grid-template-columns:auto auto;padding:4px 10px;border:1px solid var(--line)}
+  .tlist .qt{display:none}
+  .tlist .prog{width:100%}
+}
+
+/* requirement box */
+.req{border-left:4px solid var(--warn);background:var(--warn-soft);padding:10px 14px;border-radius:0 8px 8px 0}
+.req b.t{font-family:var(--f-display);color:var(--warn);margin-right:6px}
+
+/* editor */
+.edbox{display:grid;gap:0;border-radius:10px;overflow:hidden;border:1px solid var(--code-bg);background:var(--code-bg)}
+.edbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;background:var(--code-hl);color:var(--code-fg);font-size:.8rem}
+.edbar button{background:none;border:1px solid var(--code-dim);color:var(--code-fg);border-radius:6px;padding:2px 9px;cursor:pointer;font-size:.8rem}
+.edbar button:hover{border-color:var(--code-fg)}
+.edgrid{display:grid;grid-template-columns:auto minmax(0,1fr);max-height:28rem;overflow:auto}
+.gutter{padding:10px 8px 10px 10px;text-align:right;color:var(--code-dim);font-family:var(--f-mono);font-size:.875rem;line-height:1.65;user-select:none;white-space:pre}
+.gutter .e{color:#FF8A7E;font-weight:700}
+textarea.ed{display:block;width:100%;border:0;outline:0;resize:none;background:transparent;color:var(--code-fg);font-size:.875rem;line-height:1.65;padding:10px 12px 10px 4px;white-space:pre;overflow:hidden;tab-size:4;caret-color:#E8D44D;min-height:6rem}
+textarea.ed:focus-visible{outline:none}
+.edbox:focus-within{box-shadow:0 0 0 3px var(--accent)}
+.own{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:start}
+@media (max-width:620px){.own{grid-template-columns:minmax(0,1fr)}}
+.own textarea{width:100%;font-family:var(--f-mono);font-size:.85rem;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--paper);resize:vertical;min-height:4.2rem}
+.console{background:var(--code-bg);color:var(--code-fg);font-family:var(--f-mono);font-size:.85rem;border-radius:8px;padding:8px 12px;min-height:4.2rem;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:14rem;overflow:auto}
+.console .err{color:#FF8A7E}
+.lab{font-size:.75rem;letter-spacing:.08em;font-weight:700;color:var(--muted);display:block;margin-bottom:4px}
+.verdict{font-weight:700;padding:9px 12px;border-radius:8px}
+.verdict small{display:block;font-weight:400;color:var(--ink);margin-top:2px}
+.verdict.ok{background:var(--ok-soft);color:var(--ok)}
+.verdict.no{background:var(--bad-soft);color:var(--bad)}
+tr.pass td.res{color:var(--ok);font-weight:700}
+tr.fail td.res{color:var(--bad);font-weight:700}
+tr.fail td.act{background:var(--bad-soft)}
+.etag{display:inline-block;font-size:.75rem;font-weight:700;padding:1px 8px;border-radius:999px;font-family:var(--f-body);white-space:nowrap}
+.etag.syntax{color:var(--syn);border:1px solid var(--syn)}
+.etag.runtime{color:var(--run);border:1px solid var(--run)}
+.etag.logic{color:var(--log);border:1px solid var(--log)}
+.answer{display:grid;gap:6px}
+.hint{background:var(--warn-soft);border-radius:8px;padding:8px 12px;font-size:.9rem}
+.loading{font-size:.85rem;color:var(--muted)}
+.ctable td:nth-child(3){white-space:nowrap}
+
+/* error-type cards + pick-a-line + choice buttons + feedback */
+.etype{display:grid;gap:6px;padding:16px;border-radius:10px;border:1px solid var(--line);background:var(--surface)}
+.etype h3{display:flex;gap:8px;align-items:center}
+.etype .sw{width:12px;height:12px;border-radius:3px;flex:none}
+.etype dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 10px;font-size:.9rem}
+.etype dt{color:var(--muted);font-weight:700}
+.etype dd{margin:0}
+.t-syntax{--c:var(--syn)}.t-runtime{--c:var(--run)}.t-logic{--c:var(--log)}
+.etype .sw{background:var(--c)}
+pre.code.pick .ln{cursor:pointer}
+pre.code.pick .ln:hover{background:var(--code-hl)}
+pre.code .ln.sel{background:var(--code-hl);box-shadow:inset 3px 0 0 var(--code-kw)}
+pre.code .ln.good{background:rgba(111,208,125,.18);box-shadow:inset 3px 0 0 #6FD07D}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choice{padding:8px 14px;border-radius:8px;border:2px solid var(--line);background:var(--surface);cursor:pointer;font-weight:700;font-size:.9rem}
+.choice[aria-pressed="true"]{border-color:var(--c);color:var(--c)}
+.fb{border-radius:10px;padding:12px 14px;display:grid;gap:6px;font-size:.95rem}
+.fb.ok{background:var(--ok-soft)}
+.fb.no{background:var(--bad-soft)}
+.fb h4{margin:0;font-size:.95rem}
+.stepno{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.08em;color:var(--accent);font-weight:600}
+
+/* tracer */
+.dbg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.dbg{grid-template-columns:1fr}}
+pre.code .ln.cur{background:var(--code-cur);box-shadow:inset 3px 0 0 #E8D44D}
+.vars{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
+.var{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.var .k{font-family:var(--f-mono);font-size:.75rem;color:var(--muted)}
+.var .v{font-family:var(--f-mono);font-size:1.05rem;font-weight:600;font-variant-numeric:tabular-nums}
+.var.chg{border-color:var(--warn);background:var(--warn-soft)}
+.trace{max-height:280px;overflow:auto}
+.trace tr.now td{background:var(--warn-soft)}
+
+/* quiz */
+.mcq{display:grid;gap:12px}
+.opts{display:grid;gap:8px}
+.opt{display:grid;grid-template-columns:auto 1fr;gap:10px;text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:.95rem;align-items:start}
+.opt .lt{font-family:var(--f-mono);font-weight:700}
+.opt.right{border-color:var(--ok);background:var(--ok-soft)}
+.opt.wrong{border-color:var(--bad);background:var(--bad-soft)}
+.opt .why{grid-column:2;font-size:.85rem;color:var(--muted)}
+.opt:disabled{cursor:default;color:var(--ink)}
+.score{font-family:var(--f-mono);font-weight:600}
+footer{margin-top:32px;font-size:.85rem;color:var(--muted);display:grid;gap:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== page-specific: MC platform ===== */
+nav.tabs.stuck{box-shadow:0 6px 12px -8px rgba(24,33,43,.25)}
+section.tab>*{scroll-margin-top:64px}
+.who{font-size:.85rem;color:var(--muted);max-width:22rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pick{border:0;padding:0;margin:0;display:grid;gap:6px;min-width:0}
+.pick legend{font-size:.75rem;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:0;margin-bottom:6px}
+.check{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:5px 11px;background:var(--paper);cursor:pointer;font-size:.9rem}
+.check:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+.check input{accent-color:var(--accent);margin:0}
+.qmeta{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.qno{font-family:var(--f-mono);font-weight:600;color:var(--accent)}
+.lv{font-size:.72rem;font-weight:700;padding:1px 8px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.lv1{color:var(--ok)}.lv2{color:var(--warn)}.lv3{color:var(--bad)}
+.stem{font-size:1.02rem}
+.stmts{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.stmts li{display:grid;grid-template-columns:2.6em minmax(0,1fr)}
+.whylist{margin:0;padding-left:0;list-style:none;display:grid;gap:4px;font-size:.9rem}
+.opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+pre.code.qcode .ln{white-space:pre-wrap;overflow-wrap:anywhere}
+.bar{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.stat .k{font-size:.8rem;color:var(--muted);font-weight:700}
+.stat .v{font-family:var(--f-mono);font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums}
+.testbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:4;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;box-shadow:0 6px 12px -10px rgba(24,33,43,.35)}
+.testbar .btn{margin-left:auto}
+.timer{font-family:var(--f-mono);font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--bad)}
+.formgrid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
+.formgrid label,.filters label{display:grid;gap:4px;font-size:.85rem;color:var(--muted);font-weight:700}
+.formgrid input,.filters select{font-weight:400;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--paper);min-width:8rem}
+.dist{display:flex;gap:4px 10px;flex-wrap:wrap;font-family:var(--f-mono);font-size:.8rem}
+.dist .c{color:var(--ok);font-weight:700}
+.dist .w{color:var(--bad);font-weight:700}
+tr.qprev>td{background:var(--paper);padding:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;background:var(--bad);color:#fff;padding:10px 16px;border-radius:10px;max-width:90vw;font-size:.9rem}
+
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="loading" style="padding:40px 0">載入中……</p></div>
+<script>
+/* 必修 C 互聯網及其應用：MC 題庫（100 題，不分難度）
+   欄位：id 題號；unit 單元；topic 課題；src 改編來源；code／codeEn 題目附帶的程式碼或文字；
+   ans 單一答案題的正確選項（0=A … 3=D）；fmt／truth 組合題的選項格式及正確陳述（答案由程式計算）；
+   zh／en：stem 題幹、items 陳述、itemWhy 陳述解釋、opts [選項, 解釋]。
+   每個錯誤選項都必須「必定錯誤」，正確選項必須「必定正確」。 */
+window.QBANK = window.QBANK || [];
+window.QBANK.push(
+{"id":"C-a-01","topic":"a","src":"〔2024 1A Q25〕","zh":{"stem":"學校網絡經裝置 X 連接互聯網。X 按數據包的目的地 IP 位址選擇路徑，把數據包轉發到其他網絡。X 是甚麼？","opts":[["交換器","交換器讀取 MAC 位址，只在同一個 LAN 內轉發數據，不會選擇通往其他網絡的路徑。"],["數據機","數據機負責數碼信號與模擬信號之間的轉換，不會按 IP 位址選擇路徑。"],["路由器","正確。路由器讀取 IP 位址，把數據包轉發到其他網絡，連接 LAN 與 WAN。"],["網絡接達點","網絡接達點讓無線設備連接網絡，不負責按 IP 位址為數據包選擇路徑。"]]},"en":{"stem":"A school network connects to the Internet through device X. X chooses paths for data packets by their destination IP addresses and forwards them to other networks. What is X?","opts":[["Switch","A switch reads MAC addresses and forwards data only within one LAN. It does not choose paths to other networks."],["Modem","A modem converts between digital and analogue signals. It does not choose paths by IP address."],["Router","Correct. A router reads IP addresses and forwards packets to other networks, linking a LAN to a WAN."],["Wireless access point","An access point lets wireless devices join the network. It does not choose paths by IP address."]]},"unit":"C","ans":2},
+{"id":"C-a-02","topic":"a","src":"","zh":{"stem":"在同一個局域網絡內，交換器根據甚麼決定把數據轉發到哪一部電腦？","opts":[["目的地電腦的 IP 位址","按 IP 位址轉發數據包到其他網絡的是路由器。"],["目的地電腦的 MAC 位址","正確。交換器讀取 MAC 位址，把數據只傳送到目的地電腦所連接的埠。"],["數據包的序號","序號由 TCP 加入，用於在目的地重組數據包，交換器不會用序號決定轉發方向。"],["目的地電腦的網域名稱","網域名稱由 DNS 轉換為 IP 位址，交換器不會讀取網域名稱。"]]},"en":{"stem":"Within a LAN, what does a switch use to decide which computer to forward data to?","opts":[["The IP address of the destination computer","Forwarding packets to other networks by IP address is done by a router."],["The MAC address of the destination computer","Correct. A switch reads MAC addresses and sends data only to the port of the destination computer."],["The sequence number of the packet","Sequence numbers are added by TCP for reassembly at the destination. A switch does not use them to forward data."],["The domain name of the destination computer","Domain names are translated to IP addresses by DNS. A switch does not read domain names."]]},"unit":"C","ans":1},
+{"id":"C-a-03","topic":"a","src":"","zh":{"stem":"下列有關 MAC 位址的描述，哪項正確？","opts":[["用於在互聯網上為數據包選擇傳送路徑","在互聯網上選擇路徑依靠 IP 位址，MAC 位址只在同一個網絡內使用。"],["由互聯網服務供應商分配，每次上網都可能不同","這是動態 IP 位址的特點，不是 MAC 位址。"],["由 32 位元組成，以四個十進制數表示","這是 IPv4 位址的格式。"],["由製造商寫入網絡介面卡，共 48 位元","正確。MAC 位址是網絡介面卡獨有的 48 位元位址。"]]},"en":{"stem":"Which of the following about MAC addresses is correct?","opts":[["It is used to choose the path of packets across the Internet","Paths across the Internet depend on IP addresses. A MAC address is only used within one network."],["It is assigned by the ISP and may change every time the user goes online","This describes a dynamic IP address, not a MAC address."],["It has 32 bits written as four decimal numbers","This is the format of an IPv4 address."],["It is set in the network interface card by the manufacturer and has 48 bits","Correct. A MAC address is a unique 48-bit address of a network interface card."]]},"unit":"C","ans":3},
+{"id":"C-a-04","topic":"a","src":"","zh":{"stem":"下列有關 DNS 的描述，哪項正確？","opts":[["把 IP 位址轉換為 MAC 位址","DNS 處理的是網域名稱與 IP 位址之間的對應，不涉及 MAC 位址。"],["把網域名稱轉換為 IP 位址","正確。瀏覽器要先經 DNS 取得網域名稱對應的 IP 位址，才能連接伺服器。"],["為數據包加入序號","為數據包加入序號是 TCP 的工作。"],["把網頁由網頁伺服器傳送到瀏覽器","傳送網頁是 HTTP／HTTPS 的工作。"]]},"en":{"stem":"Which of the following about DNS is correct?","opts":[["It translates IP addresses into MAC addresses","DNS maps domain names to IP addresses. It does not deal with MAC addresses."],["It translates domain names into IP addresses","Correct. The browser gets the IP address of a domain name from DNS before it can contact the server."],["It adds sequence numbers to packets","Adding sequence numbers to packets is done by TCP."],["It sends web pages from the web server to the browser","Sending web pages is done by HTTP/HTTPS."]]},"unit":"C","ans":1},
+{"id":"C-a-05","topic":"a","src":"〔2025 1A Q18〕","fmt":"all3","truth":[2,3],"zh":{"stem":"下列哪些是有效的 IPv4 位址？","items":["<code>172.16.300.1</code>","<code>192.168.10.255</code>","<code>8.8.4.4</code>"],"itemWhy":["無效：IPv4 每段的值只可以是 0 至 255，300 超出範圍。","有效：四段的值都在 0 至 255 之內。","有效：四段的值都在 0 至 255 之內。"]},"en":{"stem":"Which of the following are valid IPv4 addresses?","items":["<code>172.16.300.1</code>","<code>192.168.10.255</code>","<code>8.8.4.4</code>"],"itemWhy":["Invalid: each part of an IPv4 address must be from 0 to 255, and 300 is out of range.","Valid: all four parts are from 0 to 255.","Valid: all four parts are from 0 to 255."]},"unit":"C"},
+{"id":"C-a-06","topic":"a","src":"","zh":{"stem":"下列哪項正確描述 IPv6 位址的格式？","opts":[["128 位元，分為 8 組，每組 4 個十進制數字，以冒號分隔","IPv6 每組以十六進制而不是十進制表示。"],["32 位元，分為 4 組十進制數，以點號分隔","這是 IPv4 位址的格式。"],["128 位元，分為 4 組十六進制數，以點號分隔","IPv6 位址分為 8 組，以冒號而不是點號分隔。"],["128 位元，分為 8 組，每組 4 個十六進制數字，以冒號分隔","正確。"]]},"en":{"stem":"Which of the following correctly describes the format of an IPv6 address?","opts":[["128 bits in 8 groups of 4 decimal digits, separated by colons","Each IPv6 group is hexadecimal, not decimal."],["32 bits in 4 groups of decimal numbers, separated by dots","This is the format of an IPv4 address."],["128 bits in 4 groups of hexadecimal numbers, separated by dots","An IPv6 address has 8 groups separated by colons, not dots."],["128 bits in 8 groups of 4 hexadecimal digits, separated by colons","Correct."]]},"unit":"C","ans":3},
+{"id":"C-a-07","topic":"a","src":"","fmt":"all3","truth":[1,2],"zh":{"stem":"下列哪些是 IPv6 相對 IPv4 的優點？","items":["可提供的位址數目遠多於 IPv4","內建 IPsec 保安功能","使用 IPv6 後不再需要 DNS 伺服器"],"itemWhy":["正確：IPv6 位址有 128 位元，IPv4 只有 32 位元。","正確：IPsec 在 IPv4 只屬選配，在 IPv6 則內建。","錯誤：IPv6 位址更長、更難記，仍然需要 DNS 把網域名稱轉換為 IP 位址。"]},"en":{"stem":"Which of the following are advantages of IPv6 over IPv4?","items":["It provides far more addresses than IPv4","It has built-in IPsec security","DNS servers are no longer needed with IPv6"],"itemWhy":["Correct: an IPv6 address has 128 bits, while IPv4 has only 32.","Correct: IPsec is optional in IPv4 but built into IPv6.","Wrong: IPv6 addresses are longer and harder to remember, so DNS is still needed to translate domain names."]},"unit":"C"},
+{"id":"C-a-08","topic":"a","src":"〔2025 1A Q24〕","zh":{"stem":"一個檔案經互聯網由電腦 P 傳送到電腦 Q。下列哪項描述正確？","opts":[["數據包可以經不同路線傳送，由 IP 在電腦 Q 按加入的序號重組","加入序號及重組數據包的是 TCP；IP 負責加入目的地 IP 位址及支援路徑選擇。"],["數據包在途經的每部路由器重組後，才再分拆轉發","路由器只按 IP 位址轉發數據包，數據包只在目的地重組。"],["所有數據包經同一條路線傳送，所以會按次序到達電腦 Q","數據包可經不同路線傳送，到達次序不一定與發送次序相同。"],["數據包可以經不同路線傳送，由 TCP 在電腦 Q 按序號重組","正確。TCP 在發送端加入序號，數據包在目的地 Q 按序號重新排序及組裝。"]]},"en":{"stem":"A file is sent from computer P to computer Q over the Internet. Which of the following is correct?","opts":[["Packets may travel along different routes and are reassembled at Q by IP using sequence numbers","TCP adds sequence numbers and reassembles packets. IP adds the destination IP address and supports routing."],["Packets are reassembled at every router on the way and then split again","A router only forwards packets by IP address. Packets are reassembled only at the destination."],["All packets travel along the same route, so they arrive at Q in order","Packets may take different routes, so they may not arrive in the order they were sent."],["Packets may travel along different routes and are reassembled at Q by TCP using sequence numbers","Correct. TCP adds sequence numbers at the sender, and the packets are reordered and reassembled at destination Q."]]},"unit":"C","ans":3},
+{"id":"C-a-09","topic":"a","src":"","zh":{"stem":"下列哪項是 IP 的功能？","opts":[["在接收端檢查遺失的數據包，並要求重新傳送","錯誤控制是 TCP 的工作。"],["把數據分拆成數據包，並為每個數據包加入序號，以便在目的地重組","這是 TCP 在發送端的工作。"],["為數據包加入目的地 IP 位址，以便選擇傳送路徑","正確。IP 負責定址及支援路徑選擇。"],["把網域名稱轉換為 IP 位址","這是 DNS 的工作。"]]},"en":{"stem":"Which of the following is a function of IP?","opts":[["Checking for lost packets at the receiver and asking for them to be resent","Error control is done by TCP."],["Splitting data into packets and adding sequence numbers for reassembly at the destination","This is what TCP does at the sender."],["Adding the destination IP address to packets so that a path can be chosen","Correct. IP handles addressing and supports routing."],["Translating domain names into IP addresses","This is done by DNS."]]},"unit":"C","ans":2},
+{"id":"C-a-10","topic":"a","src":"","zh":{"stem":"下列哪項是廣域網絡（WAN）的例子？","opts":[["手機以藍牙連接無線耳機","藍牙屬無線個人網絡（PAN），不是 WAN。"],["一間公司連接香港及深圳辦公室電腦的網絡","正確。網絡覆蓋廣闊地域，連接不同城市的 LAN，屬 WAN。"],["家中手提電腦及手機經同一部 WiFi 路由器連接的網絡","家居網絡屬無線 LAN。"],["學校以光纖連接校內兩幢教學大樓的校園網絡","校園網絡覆蓋的地域細小，即使用光纖連接仍屬 LAN。"]]},"en":{"stem":"Which of the following is an example of a wide area network (WAN)?","opts":[["A phone connected to wireless earphones by Bluetooth","Bluetooth is a wireless personal area network (PAN), not a WAN."],["A company network linking computers in its Hong Kong and Shenzhen offices","Correct. It covers a wide area and links LANs in different cities, so it is a WAN."],["A home network of a notebook and a phone using one WiFi router","A home network is a wireless LAN."],["A campus network linking two school buildings with optical fibre","A campus covers a small area, so it is still a LAN even with optical fibre."]]},"unit":"C","ans":1},
+{"id":"C-a-11","topic":"a","src":"〔2023 1B Q4〕","zh":{"stem":"陳家的網絡中，一部媒體伺服器儲存影片，供家中的電視及平板電腦播放。下列有關這個網絡的描述，哪項正確？","opts":[["屬廣域網絡，因為可以經網絡播放影片","家居網絡覆蓋細小地域，屬 LAN。"],["屬對等網絡，因為網絡只有家中數部裝置","網絡大小不是判斷準則；有伺服器提供服務便屬客戶機／伺服器網絡。"],["屬客戶機／伺服器網絡，因為由伺服器向其他裝置提供服務","正確。網絡中有伺服器提供服務，所以不是對等網絡。"],["屬對等網絡，因為所有裝置都連接同一部路由器，地位相同","對等網絡指沒有伺服器、各工作站地位相同，與是否連接同一部路由器無關。"]]},"en":{"stem":"In the Chan family's network, a media server stores videos for the TV and tablet to play. Which of the following about this network is correct?","opts":[["It is a WAN because videos can be played over the network","A home network covers a small area, so it is a LAN."],["It is a peer-to-peer network because it has only a few home devices","Size is not the test. A network with a server providing services is client/server."],["It is a client/server network because a server provides services to the other devices","Correct. A server provides services, so it is not a peer-to-peer network."],["It is a peer-to-peer network because all devices connect to one router and are equal","Peer-to-peer means no server and equal workstations. Sharing a router has nothing to do with it."]]},"unit":"C","ans":2},
+{"id":"C-a-12","topic":"a","src":"〔2024 1B Q3(a)(ii)〕","fmt":"pick2of3","truth":[2,3],"zh":{"stem":"學校電腦室以 UTP 雙扭線連接電腦，而不使用 WiFi。下列哪些是使用有線網絡的優點？","items":["電腦可以在覆蓋範圍內自由移動","數據傳輸較穩定，較少受干擾","數據較難被他人截取"],"itemWhy":["錯誤：自由移動是無線網絡的優點。","正確：有線傳輸較少受其他無線信號干擾。","正確：截取有線網絡的數據需要實際接觸網絡線。"]},"en":{"stem":"A school computer room connects computers with UTP cables instead of WiFi. Which of the following are advantages of the wired network?","items":["Computers can move freely within the coverage area","Data transmission is more stable with less interference","Data is harder for others to intercept"],"itemWhy":["Wrong: moving freely is an advantage of a wireless network.","Correct: wired transmission suffers less interference from other wireless signals.","Correct: intercepting data on a wired network needs physical access to the cables."]},"unit":"C"},
+{"id":"C-a-13","topic":"a","src":"","zh":{"stem":"下列哪項是光纖相對 UTP 雙扭線的優點？","opts":[["以雙扭結構減少串擾","雙扭結構用於雙扭線；光信號不受電磁干擾，光纖不需雙扭。"],["不受電磁干擾影響，傳輸距離較長","正確。光纖以光信號傳送，不受電磁干擾，信號可傳送較遠。"],["價格較便宜，而且較容易安裝","光纖的價格及安裝成本一般較雙扭線高。"],["以電信號傳送，所以傳輸速度較快","光纖以光信號而不是電信號傳送數據。"]]},"en":{"stem":"Which of the following is an advantage of optical fibre over UTP cable?","opts":[["Its twisted structure reduces crosstalk","Twisting is used in twisted pair cable. Light is not affected by EMI, so fibre needs no twisting."],["It is not affected by electromagnetic interference and can carry signals further","Correct. Optical fibre uses light signals, which are not affected by EMI, so signals travel further."],["It is cheaper and easier to install","Optical fibre usually costs more to buy and install than twisted pair."],["It uses electrical signals, so it is faster","Optical fibre carries data as light, not electrical signals."]]},"unit":"C","ans":1},
+{"id":"C-a-14","topic":"a","src":"","zh":{"stem":"UTP 線內的電線兩兩扭在一起，目的是甚麼？","opts":[["令電線可以同時傳送光信號","UTP 只傳送電信號。"],["增加電線的強度，防止電線斷裂","扭線的目的與電線強度無關。"],["減少電磁干擾及串擾","正確。雙扭結構可抵消外來的電磁干擾及相鄰電線之間的串擾。"],["把頻寬提升至與光纖相同","扭線可改善信號質素，但不能令頻寬提升至光纖的水平。"]]},"en":{"stem":"The wires inside a UTP cable are twisted in pairs. What is the purpose?","opts":[["To let the wires carry light signals as well","UTP only carries electrical signals."],["To make the wires stronger so they do not break","Twisting has nothing to do with the strength of the wires."],["To reduce electromagnetic interference and crosstalk","Correct. Twisting cancels outside EMI and crosstalk between neighbouring wires."],["To raise the bandwidth to that of optical fibre","Twisting improves signal quality but cannot raise bandwidth to fibre level."]]},"unit":"C","ans":2},
+{"id":"C-a-15","topic":"a","src":"","zh":{"stem":"一部無線路由器使用 2.4 GHz 頻帶。「2.4 GHz」表示甚麼？","opts":[["每秒可傳送 2.4 GB 數據","GB 是數據量單位；GHz 是頻率單位。"],["每秒可傳送 2.4 × 10⁹ 位元數據","每秒傳送的位元數是頻寬（bps），不是頻率。"],["信號可覆蓋 2.4 公里的範圍","頻率不是覆蓋範圍的量度。"],["電磁波每秒完成 2.4 × 10⁹ 次週期","正確。頻率是電磁波每秒完成的週期數，單位是赫茲（Hz）。"]]},"en":{"stem":"A wireless router uses the 2.4 GHz band. What does \"2.4 GHz\" mean?","opts":[["2.4 GB of data can be sent per second","GB is a unit of data, while GHz is a unit of frequency."],["2.4 × 10⁹ bits of data can be sent per second","Bits per second is bandwidth (bps), not frequency."],["The signal covers a range of 2.4 km","Frequency is not a measure of coverage."],["The electromagnetic wave completes 2.4 × 10⁹ cycles per second","Correct. Frequency is the number of cycles per second, measured in hertz (Hz)."]]},"unit":"C","ans":3},
+{"id":"C-a-16","topic":"a","src":"","zh":{"stem":"一幢住宅大廈內，多個單位的 WiFi 路由器都使用相近的頻帶，令信號混雜失真，經常斷線。這種現象稱為甚麼？","opts":[["干擾","正確。相鄰設備使用相同或相近的頻帶，信號會互相干擾。"],["漫遊","漫遊指設備由一個接達點的覆蓋範圍移到另一個時仍保持連線。"],["流式傳輸","流式傳輸指一邊接收一邊播放媒體內容。"],["路徑選擇","路徑選擇指路由器為數據包選擇傳送路徑。"]]},"en":{"stem":"In a residential building, many flats' WiFi routers use similar frequency bands, so the signals mix and distort and connections often drop. What is this called?","opts":[["Interference","Correct. Neighbouring devices on the same or similar bands interfere with each other's signals."],["Roaming","Roaming means a device stays connected when moving from one access point's coverage to another's."],["Streaming","Streaming means playing media while it is still being received."],["Routing","Routing is how a router chooses a path for packets."]]},"unit":"C","ans":0},
+{"id":"C-a-17","topic":"a","src":"","zh":{"stem":"校園內裝有多個無線網絡接達點。同學拿着手機由禮堂走到圖書館，WiFi 連線一直沒有中斷。這些接達點應如何設定？","opts":[["使用相同的 SSID 及保安金鑰","正確。相同的 SSID 及保安金鑰讓手機在不同接達點之間漫遊。"],["使用不同的 SSID，但設定相同的密碼","SSID 不同時手機會視作不同網絡，需要重新連線，不能漫遊。"],["使用相同的 MAC 位址","MAC 位址是每個網絡介面獨有的，不可相同。"],["使用相同的 IP 位址","同一網絡內每部設備的 IP 位址必須不同，否則會發生衝突。"]]},"en":{"stem":"A school has several wireless access points. A student walks from the hall to the library and the phone's WiFi never drops. How should the access points be set up?","opts":[["With the same SSID and security key","Correct. The same SSID and security key let the phone roam between access points."],["With different SSIDs but the same password","With different SSIDs the phone sees different networks and must reconnect, so it cannot roam."],["With the same MAC address","A MAC address is unique to each network interface and cannot be shared."],["With the same IP address","Every device on a network needs a different IP address, or they conflict."]]},"unit":"C","ans":0},
+{"id":"C-a-18","topic":"a","src":"","zh":{"stem":"子晴的手機可以偵測到課室的 WiFi 網絡名稱，但未能連接。下列哪項可以解釋這個情況？","opts":[["她沒有輸入正確的保安金鑰","正確。能偵測到網絡名稱，表示手機有無線網絡介面、在覆蓋範圍內，而且接達點已開啟。"],["手機沒有無線網絡介面卡","沒有無線網絡介面便不能偵測到任何 WiFi 網絡。"],["手機不在接達點的覆蓋範圍內","不在覆蓋範圍內便不能偵測到該網絡名稱。"],["接達點已經關閉","接達點關閉後不會發出網絡名稱，手機便偵測不到。"]]},"en":{"stem":"Jessica's phone can detect the classroom WiFi network name but cannot connect. Which of the following can explain this?","opts":[["She has not entered the correct security key","Correct. Detecting the name shows the phone has a wireless interface, is in range, and the access point is on."],["The phone has no wireless network interface","Without a wireless interface the phone could not detect any WiFi network."],["The phone is outside the access point's coverage","Outside the coverage the phone could not detect the network name."],["The access point is switched off","A switched-off access point does not broadcast its name, so the phone could not detect it."]]},"unit":"C","ans":0},
+{"id":"C-a-19","topic":"a","src":"","zh":{"stem":"下列哪項屬無線廣域網絡（無線 WAN）技術？","opts":[["5G","正確。5G 流動網絡屬無線 WAN。"],["Wi-Fi（IEEE 802.11）","Wi-Fi 屬無線局域網絡（WLAN）。"],["NFC","NFC 只用於數厘米內的通訊，屬無線 PAN。"],["藍牙","藍牙屬無線個人網絡（PAN）。"]]},"en":{"stem":"Which of the following is a wireless WAN technology?","opts":[["5G","Correct. 5G mobile networks are wireless WANs."],["Wi-Fi (IEEE 802.11)","Wi-Fi is a wireless LAN (WLAN)."],["NFC","NFC only works within a few centimetres, so it is a wireless PAN."],["Bluetooth","Bluetooth is a wireless personal area network (PAN)."]]},"unit":"C","ans":0},
+{"id":"C-a-20","topic":"a","src":"〔2019 1A Q24〕","fmt":"all3","truth":[1,3],"zh":{"stem":"一間公司以專線代替寬頻連接互聯網。下列哪些是專線的特點？","items":["連線較可靠","成本較寬頻低","頻寬有保證"],"itemWhy":["正確：專線由公司獨用，連線較穩定可靠。","錯誤：專線的成本較寬頻高。","正確：專線不與其他用戶共用，頻寬有保證。"]},"en":{"stem":"A company uses a leased line instead of broadband to connect to the Internet. Which of the following are features of a leased line?","items":["The connection is more reliable","It costs less than broadband","The bandwidth is guaranteed"],"itemWhy":["Correct: a leased line is used only by the company, so it is more stable.","Wrong: a leased line costs more than broadband.","Correct: it is not shared with other users, so the bandwidth is guaranteed."]},"unit":"C"},
+{"id":"C-a-21","topic":"a","src":"〔2022 1A Q22〕","fmt":"all3","truth":[1,2],"zh":{"stem":"參考以下 URL：<br><code>https://www.hkstc.edu.hk/news/2026.html</code><br>下列哪些描述正確？","items":["網域名稱是 <code>hkstc.edu.hk</code>","<code>news</code> 是網頁伺服器上的資料夾路徑","網頁伺服器必定設於香港"],"itemWhy":["正確：hkstc.edu.hk 是網域名稱，www 是主機名稱。","正確：網域名稱之後的 /news/ 是伺服器上的路徑。","錯誤：.hk 只表示網域在香港註冊，不能說明伺服器的實際位置。"]},"en":{"stem":"Consider the URL:<br><code>https://www.hkstc.edu.hk/news/2026.html</code><br>Which of the following statements are correct?","items":["The domain name is <code>hkstc.edu.hk</code>","<code>news</code> is a folder path on the web server","The web server must be located in Hong Kong"],"itemWhy":["Correct: hkstc.edu.hk is the domain name, and www is the host name.","Correct: /news/ after the domain name is a path on the server.","Wrong: .hk only shows the domain is registered in Hong Kong. It says nothing about where the server is."]},"unit":"C"},
+{"id":"C-a-22","topic":"a","src":"〔2024 1A Q23〕","zh":{"stem":"學校已註冊網域名稱 <code>stc.edu.hk</code>。學校可以使用下列哪個 URL？","opts":[["<code>https://www.stc.edu</code>","stc.edu 是另一個網域。"],["<code>https://stc.edu.hk.library</code>","最後部分「library」成為頂級網域，這已是另一個網域。"],["<code>https://www.stc.hk</code>","stc.hk 是另一個網域，學校沒有註冊。"],["<code>https://library.stc.edu.hk</code>","正確。library.stc.edu.hk 是 stc.edu.hk 之下的子網域，學校可以自行設定。"]]},"en":{"stem":"A school has registered the domain name <code>stc.edu.hk</code>. Which of the following URLs can the school use?","opts":[["<code>https://www.stc.edu</code>","stc.edu is a different domain."],["<code>https://stc.edu.hk.library</code>","The last part \"library\" becomes the top-level domain, so this is a different domain."],["<code>https://www.stc.hk</code>","stc.hk is a different domain that the school has not registered."],["<code>https://library.stc.edu.hk</code>","Correct. library.stc.edu.hk is a subdomain of stc.edu.hk, which the school can set up itself."]]},"unit":"C","ans":3},
+{"id":"C-a-23","topic":"a","src":"","zh":{"stem":"網頁 <code>http://www.stc.edu.hk/news/a.html</code> 所在伺服器的 IP 位址是 203.0.113.5。下列哪個 URL 可以開啟同一個網頁？","opts":[["<code>http://www.203.0.113.5/news/a.html</code>","IP 位址前不可加上主機名稱 www。"],["<code>http://203.0.113.5/news/a.html</code>","正確。URL 可以用 IP 位址代替網域名稱，路徑保持不變。"],["<code>http://stc.edu.hk/203.0.113.5/news/a.html</code>","IP 位址被放在路徑中，伺服器會尋找名為 203.0.113.5 的資料夾。"],["<code>http://203.0.113.5.stc.edu.hk/news/a.html</code>","這是把 IP 位址當作子網域名稱，指向另一個主機。"]]},"en":{"stem":"The server of the page <code>http://www.stc.edu.hk/news/a.html</code> has the IP address 203.0.113.5. Which of the following URLs opens the same page?","opts":[["<code>http://www.203.0.113.5/news/a.html</code>","A host name such as www cannot be put in front of an IP address."],["<code>http://203.0.113.5/news/a.html</code>","Correct. A URL can use the IP address in place of the domain name, with the same path."],["<code>http://stc.edu.hk/203.0.113.5/news/a.html</code>","The IP address is in the path, so the server looks for a folder called 203.0.113.5."],["<code>http://203.0.113.5.stc.edu.hk/news/a.html</code>","This treats the IP address as a subdomain name, pointing to another host."]]},"unit":"C","ans":1},
+{"id":"C-a-24","topic":"a","src":"〔2018 1A Q25〕","zh":{"stem":"下列哪個 URL 的格式正確？","opts":[["<code>tcp://www.abc.com/index.html</code>","TCP 是傳輸層協定，不能作為 URL 的協定部分。"],["<code>https:/www.abc.com/index.html</code>","協定之後應為「://」，這裏只有一條斜線。"],["<code>https://www.abc.com/index.html</code>","正確。"],["<code>htpp://www.abc.com/index.html</code>","協定名稱串錯，應為 http 或 https。"]]},"en":{"stem":"Which of the following URLs has the correct format?","opts":[["<code>tcp://www.abc.com/index.html</code>","TCP is a transport-layer protocol and cannot be the protocol part of a URL."],["<code>https:/www.abc.com/index.html</code>","The protocol must be followed by \"://\", but there is only one slash."],["<code>https://www.abc.com/index.html</code>","Correct."],["<code>htpp://www.abc.com/index.html</code>","The protocol is misspelt. It should be http or https."]]},"unit":"C","ans":2},
+{"id":"C-a-25","topic":"a","src":"〔2018 1A Q27〕","zh":{"stem":"在瀏覽器輸入 <code>http://203.0.113.10</code> 可以開啟學校網頁，但輸入 <code>http://www.stc.edu.hk</code> 卻不能。下列哪項可以解釋這個情況？","opts":[["網頁伺服器上的網頁檔案已被刪除","檔案被刪除時用 IP 位址也不能開啟該網頁。"],["電腦的網絡線已斷開","網絡線斷開時用 IP 位址也不能開啟網頁。"],["DNS 伺服器暫時故障","正確。用 IP 位址可以連接，表示網絡及網頁伺服器正常；問題在於未能把網域名稱轉換為 IP 位址。"],["學校的網頁伺服器已關機","伺服器關機時用 IP 位址也不能開啟網頁。"]]},"en":{"stem":"Typing <code>http://203.0.113.10</code> in a browser opens the school website, but typing <code>http://www.stc.edu.hk</code> does not. Which of the following can explain this?","opts":[["The web page files on the server were deleted","If the files were deleted, the IP address would not open the page either."],["The computer's network cable is unplugged","If the cable were unplugged, the IP address would not work either."],["The DNS server is temporarily down","Correct. The IP address works, so the network and web server are fine. The domain name cannot be translated into an IP address."],["The school web server is switched off","If the server were off, the IP address would not work either."]]},"unit":"C","ans":2},
+{"id":"C-a-26","topic":"a","src":"〔2024 1A Q24〕","fmt":"all3","truth":[1,2],"zh":{"stem":"小欣用手機觀看網上串流影片。這項活動涉及以下哪些？","items":["DNS","IP","FTP"],"itemWhy":["涉及：手機先要經 DNS 取得影片網站的 IP 位址。","涉及：影片數據以數據包經 IP 傳送到手機。","不涉及：串流不是以 FTP 傳送檔案。2018 及 2024 年同類題目都有大量考生誤選 FTP。"]},"en":{"stem":"Cindy watches a streaming video online on her phone. Which of the following are involved?","items":["DNS","IP","FTP"],"itemWhy":["Involved: the phone first gets the IP address of the video site from DNS.","Involved: the video data is sent to the phone in packets over IP.","Not involved: streaming does not transfer files by FTP. Many candidates wrongly chose FTP in similar questions in 2018 and 2024."]},"unit":"C"},
+{"id":"C-a-27","topic":"a","src":"","fmt":"all3","truth":[1,3],"zh":{"stem":"家明在瀏覽器輸入 <code>https://203.0.113.5/login.html</code> 登入網站。這項活動涉及以下哪些？","items":["SSL／TLS","DNS","IP"],"itemWhy":["涉及：https 表示以 SSL／TLS 加密傳輸。","不涉及：URL 已直接使用 IP 位址，不需要 DNS 把網域名稱轉換為 IP 位址。","涉及：數據以數據包經 IP 傳送。"]},"en":{"stem":"Calvin types <code>https://203.0.113.5/login.html</code> in a browser to log in to a website. Which of the following are involved?","items":["SSL/TLS","DNS","IP"],"itemWhy":["Involved: https means the transmission is encrypted by SSL/TLS.","Not involved: the URL already uses an IP address, so DNS is not needed to translate a domain name.","Involved: the data is sent in packets over IP."]},"unit":"C"},
+{"id":"C-a-28","topic":"a","src":"〔2023 1A Q5(b)(ii)〕","ans":2,"zh":{"stem":"把一個 15 MB 的檔案經 100 Mbps 的網絡傳送，理論上最少需要多少秒？（1 MB = 1024 × 1024 字節；1 Mbps = 10⁶ 位元／秒；答案取兩位小數）","opts":[["0.16 秒","沒有把字節乘以 8 轉換為位元。"],["1.20 秒","把檔案大小當作 15 × 10⁶ 字節計算；檔案大小應以 1024 × 1024 字節為 1 MB。"],["1.26 秒","正確。15 × 1024 × 1024 × 8 ÷ (100 × 10⁶) ≈ 1.26 秒。"],["10.07 秒","把位元除以 8 而不是把字節乘以 8。"]]},"en":{"stem":"A 15 MB file is sent over a 100 Mbps network. What is the theoretical minimum time in seconds? (1 MB = 1024 × 1024 bytes; 1 Mbps = 10⁶ bits per second; give the answer to 2 decimal places)","opts":[["0.16 s","The bytes were not multiplied by 8 to convert to bits."],["1.20 s","The file size was taken as 15 × 10⁶ bytes. 1 MB of file size should be 1024 × 1024 bytes."],["1.26 s","Correct. 15 × 1024 × 1024 × 8 ÷ (100 × 10⁶) ≈ 1.26 s."],["10.07 s","The bits were divided by 8 instead of multiplying the bytes by 8."]]},"unit":"C"},
+{"id":"C-a-29","topic":"a","src":"〔2021 1B Q2(f)〕","zh":{"stem":"一部 Windows 電腦與一部 macOS 電腦可以經互聯網互傳檔案。主要原因是甚麼？","opts":[["兩部電腦連接同一個 DNS 伺服器","DNS 只負責把網域名稱轉換為 IP 位址，不能解決不同作業系統之間的通訊。"],["兩部電腦的網絡介面卡有相同的 MAC 位址","MAC 位址是每張網絡介面卡獨有的，不會相同。"],["兩部電腦使用相同的作業系統核心","Windows 與 macOS 的核心並不相同。"],["兩部電腦使用相同的通訊協定","正確。只要雙方遵守相同的協定（如 TCP/IP），不同作業系統的電腦也能交換數據。"]]},"en":{"stem":"A Windows computer and a macOS computer can exchange files over the Internet. What is the main reason?","opts":[["Both computers use the same DNS server","DNS only translates domain names into IP addresses. It does not enable communication between different operating systems."],["The network interface cards of both computers have the same MAC address","Every network interface card has its own unique MAC address."],["Both computers use the same operating system kernel","Windows and macOS have different kernels."],["Both computers use the same communication protocols","Correct. As long as both follow the same protocols (e.g. TCP/IP), computers with different operating systems can exchange data."]]},"unit":"C","ans":3},
+{"id":"C-a-30","topic":"a","src":"〔2021 1A Q25〕","fmt":"all3","truth":[1,2,3],"zh":{"stem":"陳先生在公司用手機，遙控家中經 WiFi 連接的冷氣機。這項操作涉及以下哪些？","items":["局域網絡（LAN）","互聯網","無線網絡接達點"],"itemWhy":["涉及：冷氣機連接家中的 LAN。","涉及：手機在公司經互聯網把指令傳送到家中。","涉及：冷氣機經 WiFi 連接，需要無線網絡接達點（通常在家用無線路由器內）。2021 年只有 35% 考生答對同類題目。"]},"en":{"stem":"At his office, Mr Chan uses his phone to control the air conditioner at home, which connects by WiFi. Which of the following are involved?","items":["A local area network (LAN)","The Internet","A wireless access point"],"itemWhy":["Involved: the air conditioner is on the home LAN.","Involved: the phone at the office sends the command home over the Internet.","Involved: the air conditioner uses WiFi, which needs a wireless access point (usually inside the home router). Only 35% of candidates answered a similar question correctly in 2021."]},"unit":"C"},
+{"id":"C-b-01","topic":"b","src":"〔2019 1B Q2(b)(i)〕","zh":{"stem":"子晴想在搜尋器只找出包含完整片語「智慧城市交通」的網頁。她應怎樣做？","opts":[["在片語前加上減號（-）","減號用來排除包含該字詞的網頁。"],["把片語拆成單字，逐個分開搜尋","分開搜尋會找出只包含個別字詞的網頁。"],["在各關鍵字之間加上 OR","OR 會找出包含任何一個關鍵字的網頁，結果會更多而不是只有完整片語。"],["為片語加上引號","正確。加上引號後，搜尋器只會找出包含完整片語的網頁。"]]},"en":{"stem":"Jessica wants a search engine to return only pages containing the exact phrase \"smart city transport\". What should she do?","opts":[["Put a minus sign (-) in front of the phrase","A minus sign excludes pages containing those words."],["Split the phrase and search for each word separately","Separate searches return pages that contain only individual words."],["Put OR between the keywords","OR returns pages with any one of the keywords, giving more results rather than only the exact phrase."],["Put the phrase in quotation marks","Correct. With quotation marks, the search engine only returns pages with the exact phrase."]]},"unit":"C","ans":3},
+{"id":"C-b-02","topic":"b","src":"〔2023 1B Q1(d)(i)〕","zh":{"stem":"家明在網上看到一則健康資訊，想確定內容是否可信。下列哪項做法可以幫助他判斷？","opts":[["看看網頁下有沒有大量讀者留言，並讚好及分享該資訊","讚好的數目不代表內容正確，錯誤資訊也可以廣受歡迎。"],["與其他權威來源交叉核對，並查看發布日期","正確。交叉核對多個可靠來源，並檢查資訊是否過時，是慎思明辨地分析資料來源的方法。"],["檢查網站是否使用 HTTPS","HTTPS 只保障傳輸過程加密，不能證明內容正確；這屬數碼保安而不是資訊素養。"],["選擇搜尋結果中排名最前的網站","搜尋排名受關鍵字、SEO 及贊助等因素影響，不代表內容正確。"]]},"en":{"stem":"Calvin reads some health information online and wants to know whether it is reliable. Which of the following helps him judge?","opts":[["Checking whether many readers have commented on, liked and shared the information","Likes do not show the content is correct. False information can be popular too."],["Cross-checking with other authoritative sources and checking the publication date","Correct. Cross-checking reliable sources and checking whether the information is outdated is how to evaluate sources critically."],["Checking whether the website uses HTTPS","HTTPS only encrypts the transmission. It cannot prove the content is correct. This is digital security, not information literacy."],["Choosing the top-ranked site in the search results","Ranking depends on keywords, SEO and sponsorship, not on whether the content is correct."]]},"unit":"C","ans":1},
+{"id":"C-b-03","topic":"b","src":"","zh":{"stem":"下列有關流式傳輸的描述，哪項正確？","opts":[["只適用於預先錄製並上載到伺服器的節目，不能用於直播","網上廣播及視像會議都是即時的流式傳輸。"],["播放前會先把整個檔案儲存到硬碟","這是下載後播放，不是流式傳輸。"],["必須以 FTP 傳送媒體數據","流式傳輸不是以 FTP 傳送檔案。"],["收到部分數據後即可開始播放，無須先下載整個檔案","正確。流式傳輸一邊接收數據一邊播放。"]]},"en":{"stem":"Which of the following about streaming is correct?","opts":[["It only works for programmes pre-recorded and uploaded to a server, not live ones","Webcasting and video conferencing are live streaming."],["The whole file is saved to the hard disk before playing","This is download-and-play, not streaming."],["The media data must be sent by FTP","Streaming does not transfer files by FTP."],["Playback can start after part of the data arrives, without downloading the whole file","Correct. Streaming plays the data while it is still being received."]]},"unit":"C","ans":3},
+{"id":"C-b-04","topic":"b","src":"","zh":{"stem":"學會的網頁標誌需要透明背景，以配合不同顏色的網頁。下列哪種圖像格式支援透明背景？","opts":[["BMP","BMP 一般沒有壓縮、檔案較大，而且一般不支援透明背景。"],["PNG","正確。PNG 支援透明背景，而且是無損壓縮。"],["MP4","MP4 是視像格式，不是圖像格式。"],["JPEG","JPEG 不支援透明背景。"]]},"en":{"stem":"A club's web logo needs a transparent background to suit pages of different colours. Which of the following image formats supports transparency?","opts":[["BMP","BMP is usually uncompressed and large, and generally does not support transparency."],["PNG","Correct. PNG supports transparency and uses lossless compression."],["MP4","MP4 is a video format, not an image format."],["JPEG","JPEG does not support transparency."]]},"unit":"C","ans":1},
+{"id":"C-b-05","topic":"b","src":"","zh":{"stem":"學校標誌要印在大型橫額上，放大後亦不可出現鋸齒。應使用哪種格式的標誌檔案？","opts":[["JPG","JPG 是點陣圖，放大後會出現鋸齒及模糊。"],["SVG","正確。SVG 是向量圖，以數學方式描述圖形，放大後不會失真。"],["PNG","PNG 雖然支援透明背景，但仍是點陣圖，放大後會出現鋸齒。"],["GIF","GIF 是點陣圖，放大後會出現鋸齒。"]]},"en":{"stem":"A school logo will be printed on a large banner and must not look jagged when enlarged. Which file format should be used?","opts":[["JPG","JPG is a bitmap and becomes jagged and blurry when enlarged."],["SVG","Correct. SVG is a vector format that describes shapes mathematically, so it does not lose quality when enlarged."],["PNG","PNG supports transparency but is still a bitmap, so it becomes jagged when enlarged."],["GIF","GIF is a bitmap and becomes jagged when enlarged."]]},"unit":"C","ans":1},
+{"id":"C-b-06","topic":"b","src":"〔2019 1B Q2(b)(ii)〕","zh":{"stem":"瀏覽器未能播放網頁上的一段影片，但同一部電腦把影片下載後，可以用媒體播放器播放。下列哪項可以解釋這個情況？","opts":[["瀏覽器缺少播放該格式的插件","正確。媒體播放器能播放，表示影片檔案及電腦的 codec 沒有問題，問題在於瀏覽器。"],["網絡頻寬不足以傳送影片","頻寬不足只會令影片停頓，而且影片已可完整下載。"],["電腦缺少該影片格式的 codec","媒體播放器能播放下載後的影片，表示電腦已有合適的 codec。"],["影片的伺服器已關閉","影片可以從伺服器下載，表示伺服器正常。"]]},"en":{"stem":"A browser cannot play a video on a web page, but after the same computer downloads the video, a media player can play it. Which of the following can explain this?","opts":[["The browser lacks the plug-in for that format","Correct. The media player can play it, so the video file and the computer's codec are fine. The problem is the browser."],["The bandwidth is too low to send the video","Low bandwidth would only make the video pause, and the video downloaded completely."],["The computer lacks the codec for that video format","The media player plays the downloaded video, so the computer already has a suitable codec."],["The video server is down","The video could be downloaded from the server, so the server is working."]]},"unit":"C","ans":0},
+{"id":"C-b-07","topic":"b","src":"〔2018 1B Q1(d)〕","zh":{"stem":"陳老師把一段 200 MB 的影片放在雲端儲存，然後在電郵中附上影片的超連結，而不是把影片作為附件。下列哪項是這樣做的好處？","opts":[["電郵的大小較小，不受附件大小上限限制","正確。電郵只包含連結，大小大大減少，不會超出附件上限。"],["收件人沒有互聯網連接時，亦可以開啟超連結觀看影片","離線觀看是附件的好處；開啟超連結需要互聯網連接。"],["寄出後影片的內容不會再被修改","陳老師仍可修改雲端上的影片；寄出後內容不會改變是附件的特點。"],["超連結永遠不會失效","雲端檔案被移動、刪除或權限改變後，超連結便會失效。"]]},"en":{"stem":"Mr Chan puts a 200 MB video in cloud storage and includes a hyperlink to it in an email instead of attaching it. Which of the following is an advantage of doing this?","opts":[["The email is smaller and is not limited by the attachment size limit","Correct. The email contains only a link, so it is much smaller and will not exceed the attachment limit."],["Recipients can open the link and watch the video without an Internet connection","Offline viewing is an advantage of attachments. A hyperlink needs Internet access."],["The video cannot be changed after the email is sent","Mr Chan can still edit the video in the cloud. Unchanging content is a feature of attachments."],["The hyperlink will never stop working","The link stops working if the cloud file is moved, deleted or its permissions change."]]},"unit":"C","ans":0},
+{"id":"C-b-08","topic":"b","src":"〔2025 1B Q3(b)(ii)〕","fmt":"pick2of3","truth":[1,3],"zh":{"stem":"林老師把工作紙作為電郵附件寄出，而不是寄出雲端檔案的超連結。下列哪些是這樣做的好處？","items":["收件人沒有互聯網連接時亦可開啟已下載的附件","電郵的大小較小","寄出後，附件的內容不會因老師修改雲端檔案而改變"],"itemWhy":["正確：附件下載後可離線開啟。","錯誤：附件會令電郵變大；電郵較小是超連結的好處。","正確：附件是寄出時的副本，不受日後修改或連結權限影響。"]},"en":{"stem":"Ms Lam sends a worksheet as an email attachment instead of sending a hyperlink to a cloud file. Which of the following are advantages of doing this?","items":["Recipients can open the downloaded attachment without Internet access","The email is smaller","After sending, the attachment does not change even if the teacher edits the cloud file"],"itemWhy":["Correct: a downloaded attachment can be opened offline.","Wrong: an attachment makes the email larger. A smaller email is an advantage of hyperlinks.","Correct: an attachment is a copy at the time of sending, unaffected by later edits or link permissions."]},"unit":"C"},
+{"id":"C-b-09","topic":"b","src":"","zh":{"stem":"陳老師寄出一封電郵：收件人是家教會主席，副本是校長，密件副本是副校長。下列哪項正確？","opts":[["家教會主席可以看到副校長收到這封電郵","密件副本收件人的地址不會顯示給其他收件人。"],["校長看不到家教會主席的電郵地址","副本收件人可以看到收件人的地址。"],["副校長可以看到家教會主席及校長收到這封電郵","正確。密件副本收件人可以看到收件人及副本收件人。"],["校長可以看到副校長收到這封電郵","副本收件人看不到密件副本收件人。"]]},"en":{"stem":"Mr Chan sends an email: To is the PTA chairperson, Cc is the principal, and Bcc is the vice-principal. Which of the following is correct?","opts":[["The PTA chairperson can see that the vice-principal received the email","Bcc addresses are hidden from the other recipients."],["The principal cannot see the PTA chairperson's email address","A Cc recipient can see the To address."],["The vice-principal can see that the PTA chairperson and the principal received the email","Correct. A Bcc recipient can see the To and Cc recipients."],["The principal can see that the vice-principal received the email","A Cc recipient cannot see Bcc recipients."]]},"unit":"C","ans":2},
+{"id":"C-b-10","topic":"b","src":"〔2020 1B Q3(a)(iv)〕","fmt":"2of4","truth":[2,4],"zh":{"stem":"下列哪些因素會影響網上串流影片是否播放流暢？","items":["收看者螢幕的亮度","網絡頻寬","喇叭的音量","影片的幀速率"],"itemWhy":["不影響：亮度只影響觀看效果，不影響數據傳送。","影響：頻寬不足時數據來不及傳送，影片會停頓。","不影響：音量與數據傳送無關。","影響：幀速率越高，每秒需要傳送的數據越多。"]},"en":{"stem":"Which of the following factors affect whether a streaming video plays smoothly?","items":["The brightness of the viewer's screen","The network bandwidth","The speaker volume","The frame rate of the video"],"itemWhy":["No effect: brightness only affects viewing, not data transfer.","Affects: with too little bandwidth, data cannot arrive in time and the video pauses.","No effect: volume has nothing to do with data transfer.","Affects: a higher frame rate means more data to send every second."]},"unit":"C"},
+{"id":"C-b-11","topic":"b","src":"〔2021 1A Q26〕","fmt":"pick2of3","truth":[2,3],"zh":{"stem":"學校租用網上雲端儲存服務，代替自設的檔案伺服器。下列哪些是這樣做的好處？","items":["存取檔案時不需要互聯網連接","可以按需要彈性增加儲存容量","不需要聘請額外技術人員維護伺服器硬件"],"itemWhy":["錯誤：存取雲端儲存必須連接互聯網，這是它的限制。","正確：可按需要向服務供應商購買更多容量。","正確：伺服器硬件由服務供應商負責維護。"]},"en":{"stem":"A school rents an online cloud storage service instead of running its own file server. Which of the following are advantages?","items":["No Internet connection is needed to access files","Storage capacity can be increased flexibly when needed","No extra technicians are needed to maintain server hardware"],"itemWhy":["Wrong: cloud storage can only be reached through the Internet, which is a limitation.","Correct: more capacity can be bought from the provider when needed.","Correct: the provider maintains the server hardware."]},"unit":"C"},
+{"id":"C-b-12","topic":"b","src":"〔2019 1A Q26〕","zh":{"stem":"下列哪項活動經互聯網傳送的數據最少？","opts":[["更新一個 10 KB 的網頁，網頁內有指向一段 2 GB 影片的超連結","正確。只傳送 10 KB 的網頁；超連結本身不會傳送影片。"],["以電郵附件寄出一段 2 GB 的影片","附件會把整段影片傳送出去（而且一般會超出附件上限）。"],["以串流方式看完一段 2 GB 的影片，而不先下載整個檔案","串流雖然一邊傳送一邊播放，看完整段影片仍要傳送約 2 GB 數據。"],["把一段 2 GB 的影片上載到網上轉檔服務，轉為較細的 500 MB 檔案","上載時要把整段 2 GB 影片傳送出去，之後下載轉檔後的檔案又要傳送 500 MB。"]]},"en":{"stem":"Which of the following activities transmits the least data over the Internet?","opts":[["Updating a 10 KB web page that contains a hyperlink to a 2 GB video","Correct. Only the 10 KB page is sent. The hyperlink itself does not send the video."],["Emailing a 2 GB video as an attachment","The attachment sends the whole video (and usually exceeds the attachment limit)."],["Watching a whole 2 GB video by streaming without downloading the whole file first","Although it plays while receiving, watching the whole video still transfers about 2 GB."],["Uploading a 2 GB video to an online service that converts it to a smaller 500 MB file","Uploading sends the whole 2 GB video, and downloading the converted file sends another 500 MB."]]},"unit":"C","ans":0},
+{"id":"C-b-13","topic":"b","src":"〔2023 1A Q21〕","zh":{"stem":"子軒瀏覽網站時接受了所有第三方 cookie。下列哪項是可能出現的後果？","opts":[["網站可以讀取他手機內的通訊錄","cookie 只儲存網站設定的資料，不能讀取通訊錄。"],["他的瀏覽紀錄可能被跨網站收集，用作投放針對性廣告","正確。第三方 cookie 可以追蹤用戶在不同網站的瀏覽活動。"],["網絡頻寬會因為電腦儲存了大量 cookie 而降低","cookie 是很小的文字檔，不會降低網絡頻寬。"],["cookie 會在電腦上執行，並把自己複製到其他網站","cookie 是文字檔，不是可執行的程式，不能自我複製。"]]},"en":{"stem":"Jason accepts all third-party cookies while browsing. Which of the following is a possible consequence?","opts":[["Websites can read the contacts on his phone","A cookie only stores data set by a website. It cannot read contacts."],["His browsing may be tracked across websites for targeted advertising","Correct. Third-party cookies can track a user's activity across different websites."],["The bandwidth will drop because the computer stores many cookies","Cookies are tiny text files. They do not reduce bandwidth."],["The cookies will run on the computer and copy themselves to other websites","Cookies are text files, not executable programs, so they cannot copy themselves."]]},"unit":"C","ans":1},
+{"id":"C-b-14","topic":"b","src":"","fmt":"all3","truth":[1,3],"zh":{"stem":"下列哪些屬流式傳輸的應用？","items":["收聽網上電台的直播節目","以 FTP 下載軟件安裝檔","以視像會議舉行網上家長會"],"itemWhy":["是：網上廣播一邊接收一邊播放。","不是：FTP 把整個檔案下載後才可使用。","是：視像會議即時傳送影像及聲音。"]},"en":{"stem":"Which of the following are applications of streaming?","items":["Listening to a live online radio programme","Downloading a software installation file by FTP","Holding an online parents' meeting by video conference"],"itemWhy":["Yes: webcasting plays while receiving.","No: FTP downloads the whole file before it can be used.","Yes: a video conference sends video and sound in real time."]},"unit":"C"},
+{"id":"C-b-15","topic":"b","src":"〔2025 1A Q9〕","zh":{"stem":"學校把考試規則以 PDF 檔案而不是 HTML 網頁放上網。下列哪項是使用 PDF 的好處？","opts":[["PDF 檔案必定比 HTML 檔案小","PDF 可能嵌入字型及圖像，不一定比 HTML 小。"],["只有 PDF 能在不同作業系統上開啟","HTML 同樣是跨平台的，任何作業系統的瀏覽器都能開啟。"],["開啟 PDF 檔案不需要任何軟件","開啟 PDF 需要閱讀器（可以內置於瀏覽器）。"],["版面固定，可設定文件保護，內容較難被修改","正確。PDF 在不同裝置上保持相同版面，並可設定保護。"]]},"en":{"stem":"A school posts its examination rules online as a PDF file instead of an HTML page. Which of the following is an advantage of PDF?","opts":[["A PDF file is always smaller than an HTML file","A PDF may embed fonts and images, so it is not always smaller."],["Only PDF files can be opened on different operating systems","HTML is also cross-platform. Browsers on any operating system can open it."],["No software is needed to open a PDF file","A reader is needed to open a PDF (it may be built into the browser)."],["It has a fixed layout and can be protected, so the content is harder to change","Correct. A PDF keeps the same layout on every device and can be protected."]]},"unit":"C","ans":3},
+{"id":"C-b-16","topic":"b","src":"","zh":{"stem":"下列有關網上論壇的描述，哪項正確？","opts":[["訊息按主題分類，用戶可以隨時建立主題或回覆","正確。論壇不要求參與者同時在線。"],["訊息在被閱讀後會自動刪除","論壇的訊息會保留，供其他用戶日後閱讀及回覆。"],["所有參與者必須同時在線，才可以閱讀及回覆訊息","要求同時在線的是實時的網上交談。"],["只可以進行一對一的交流","論壇的主題可以由多人閱讀及回覆。"]]},"en":{"stem":"Which of the following about online forums is correct?","opts":[["Messages are organised by topic, and users can start topics or reply at any time","Correct. A forum does not need participants to be online at the same time."],["Messages are deleted automatically after being read","Forum messages are kept for others to read and reply to later."],["All participants must be online at the same time to read and reply to messages","Being online at the same time is needed for real-time online chat."],["Only one-to-one communication is possible","A forum topic can be read and replied to by many people."]]},"unit":"C","ans":0},
+{"id":"C-b-17","topic":"b","src":"","zh":{"stem":"下列哪項屬物聯網（IoT）的應用？","opts":[["以 USB 線把相機內的相片自動同步到電腦的相簿","經 USB 線的本地傳輸沒有經網絡進行，不屬物聯網。"],["智能水錶自動經網絡把用水量傳送到水務署的系統","正確。物件裝有感應器並自動經網絡傳送數據，不需人手操作。"],["職員以電郵寄出每月用電報告","這是人手以電郵傳送檔案，不是物聯網。"],["市民用手機瀏覽天文台網頁，查看即時的天氣資料","這是用戶瀏覽網頁，不是物件之間自動交換數據。"]]},"en":{"stem":"Which of the following is an application of the Internet of Things (IoT)?","opts":[["Automatically syncing photos from a camera to the computer's album with a USB cable","Local transfer over a USB cable does not use a network, so it is not IoT."],["A smart water meter automatically sends water usage over the network to the Water Supplies Department","Correct. The object has a sensor and sends data over the network automatically, without human action."],["A clerk emails a monthly electricity report","This is a person sending a file by email, not IoT."],["A citizen checks real-time weather data on the Observatory website with a phone","This is a user browsing a website, not objects exchanging data automatically."]]},"unit":"C","ans":1},
+{"id":"C-b-18","topic":"b","src":"〔2022 1B Q1(c)(ii)〕","zh":{"stem":"下列哪項是把檔案儲存在雲端，而不是儲存在電腦硬碟的缺點？","opts":[["不能與其他人分享檔案","雲端儲存可以用分享連結與他人分享檔案，這是它的優點。"],["不能在不同裝置上存取同一個檔案","在不同裝置存取同一檔案正是雲端儲存的優點。"],["儲存容量不能增加","可以向服務供應商購買更多容量。"],["沒有互聯網連接時不能存取檔案","正確。存取雲端儲存必須連接互聯網。"]]},"en":{"stem":"Which of the following is a disadvantage of storing files in the cloud instead of on the computer's hard disk?","opts":[["Files cannot be shared with others","Cloud files can be shared with links, which is an advantage."],["The same file cannot be accessed on different devices","Accessing a file on different devices is an advantage of cloud storage."],["Storage capacity cannot be increased","More capacity can be bought from the provider."],["Files cannot be accessed without an Internet connection","Correct. Cloud storage can only be reached through the Internet."]]},"unit":"C","ans":3},
+{"id":"C-b-19","topic":"b","src":"","zh":{"stem":"技術員在家中經互聯網操作學校伺服器的桌面，直接在伺服器上執行程式以修復問題。他使用的是哪種互聯網服務？","opts":[["檔案傳輸（FTP）","FTP 只用於上載及下載檔案，不能操作伺服器的桌面。"],["網上交談（視像會議）","網上交談用於與其他人實時交流訊息。"],["流式傳輸","流式傳輸用於一邊接收一邊播放媒體內容。"],["遠程登入（遙距桌面）","正確。遠程登入讓用戶經網絡操作另一部電腦。"]]},"en":{"stem":"From home, a technician uses the Internet to operate the school server's desktop and run programs on it to fix a problem. Which Internet service is he using?","opts":[["File transfer (FTP)","FTP only uploads and downloads files. It cannot operate the server's desktop."],["Online chat (video conference)","Online chat is for exchanging messages with people in real time."],["Streaming","Streaming is for playing media while it is being received."],["Remote login (remote desktop)","Correct. Remote login lets a user operate another computer over a network."]]},"unit":"C","ans":3},
+{"id":"C-b-20","topic":"b","src":"","zh":{"stem":"搜尋結果最頂的一個網站標示「贊助」。下列哪項正確？","opts":[["該網站一定是與關鍵字最相關的網站","贊助結果的位置是付費取得的，不代表與關鍵字最相關。"],["該網站付費令它在搜尋結果中排在較前位置","正確。贊助是影響搜尋排名的其中一個因素。"],["該網站的內容已經由搜尋器核實為正確","搜尋器不會核實網站內容是否正確。"],["該網站一定是政府或官方機構的網站","任何機構都可以付費成為贊助結果。"]]},"en":{"stem":"The top website in a search result is labelled \"Sponsored\". Which of the following is correct?","opts":[["It must be the website most relevant to the keywords","A sponsored position is paid for and does not mean it is the most relevant."],["The website paid to be placed higher in the results","Correct. Sponsorship is one factor that affects search ranking."],["The search engine has verified that the website's content is correct","Search engines do not verify whether content is correct."],["It must be a government or official website","Any organisation can pay to be a sponsored result."]]},"unit":"C","ans":1},
+{"id":"C-c-01","topic":"c","src":"〔2025 1A Q22〕","zh":{"stem":"下列哪項正確描述 HTML？","opts":[["可以進行計算及作出判斷的程式語言","HTML 沒有變量、選擇及循環等結構，不是程式語言；2025 年只有 38% 考生答對同類題目。"],["用來描述網頁結構及內容的標示語言","正確。HTML 以標記描述網頁的結構及內容。"],["把網頁編譯成機器碼的語言","HTML 是純文字，由瀏覽器解讀，不會編譯成機器碼。"],["只用來設定網頁顏色及字型的樣式語言","設定樣式主要由 CSS 負責；HTML 負責網頁的結構。"]]},"en":{"stem":"Which of the following correctly describes HTML?","opts":[["A programming language that can do calculations and make decisions","HTML has no variables, selection or loops, so it is not a programming language. Only 38% of candidates answered a similar question correctly in 2025."],["A markup language that describes the structure and content of web pages","Correct. HTML uses tags to describe the structure and content of a web page."],["A language that compiles web pages into machine code","HTML is plain text interpreted by the browser. It is not compiled into machine code."],["A style language used only to set colours and fonts","Styling is mainly done by CSS. HTML handles the structure of the page."]]},"unit":"C","ans":1},
+{"id":"C-c-02","topic":"c","src":"","zh":{"stem":"為甚麼 HTML 可以解決跨平台的問題？","opts":[["HTML 檔案會按每個作業系統分別編譯成對應的機器碼後才執行","HTML 不會編譯成機器碼。"],["HTML 檔案上載後會自動轉換為 PDF","HTML 檔案不會自動轉換為 PDF。"],["瀏覽器開啟 HTML 檔案前，必須先安裝對應作業系統的插件","瀏覽器本身已能顯示 HTML，不需要插件。"],["HTML 是使用標準標記的純文字檔，不同作業系統的瀏覽器都能解讀","正確。只要有瀏覽器，任何平台都能顯示同一個 HTML 檔案。"]]},"en":{"stem":"Why can HTML solve cross-platform problems?","opts":[["HTML files are compiled into machine code for each operating system before running","HTML is not compiled into machine code."],["HTML files are converted to PDF automatically after uploading","HTML files are not converted to PDF automatically."],["Browsers must install a plug-in for the operating system before opening HTML files","Browsers display HTML by themselves without plug-ins."],["HTML is plain text with standard tags that browsers on any operating system can interpret","Correct. Any platform with a browser can display the same HTML file."]]},"unit":"C","ans":3},
+{"id":"C-c-03","topic":"c","src":"","code":"<a href=\"timetable.html\">上課時間表</a>","codeEn":"<a href=\"timetable.html\">Class timetable</a>","zh":{"stem":"網頁上有以下 HTML 碼。用戶按下「上課時間表」時會發生甚麼？","opts":[["開啟電郵程式，把 timetable.html 作為附件","寄電郵的超連結以 <code>mailto:</code> 開首，而且不會加入附件。"],["開啟 timetable.html 網頁","正確。<code>&lt;a href&gt;</code> 是超連結，按下後開啟 href 指定的網頁。"],["下載 timetable.html 並以文字編輯器開啟","瀏覽器會直接顯示 HTML 網頁，不會用文字編輯器開啟。"],["在目前網頁內插入 timetable.html 的內容","超連結會開啟另一個網頁，不會把內容插入目前的網頁。"]]},"en":{"stem":"A web page contains the HTML code below. What happens when the user clicks \"Class timetable\"?","opts":[["An email program opens with timetable.html attached","An email link starts with <code>mailto:</code>, and it does not attach files."],["The page timetable.html opens","Correct. <code>&lt;a href&gt;</code> is a hyperlink that opens the page named in href."],["timetable.html is downloaded and opened in a text editor","The browser displays an HTML page directly. It does not open it in a text editor."],["The content of timetable.html is inserted into the current page","A hyperlink opens another page. It does not insert content into the current page."]]},"unit":"C","ans":1},
+{"id":"C-c-04","topic":"c","src":"","zh":{"stem":"學校網站有數百個網頁。下列哪項可以幫助訪客快速找到所需的網頁？","opts":[["在每個網頁加入背景影片","背景影片會增加載入時間，與導航無關。"],["加入網站地圖及搜尋功能","正確。網站地圖顯示網站結構，搜尋功能讓訪客直接找到網頁。"],["每個網頁加入更多指向外部網站的超連結","外部連結會把訪客帶離學校網站，不能幫助找到校內網頁。"],["把所有內容放在同一個網頁內","內容全放在一頁會令網頁很長、載入很慢，更難找到資料。"]]},"en":{"stem":"A school website has hundreds of pages. Which of the following helps visitors find the page they need quickly?","opts":[["Adding a background video to every page","Background videos increase loading time and do not help navigation."],["Adding a site map and a search function","Correct. A site map shows the site's structure, and search takes visitors straight to a page."],["Adding more links to external websites on every page","External links take visitors away from the school site. They do not help find school pages."],["Putting all the content on one page","One very long page loads slowly and makes information harder to find."]]},"unit":"C","ans":1},
+{"id":"C-c-05","topic":"c","src":"〔2025 1A Q23〕","code":"<img src=\"images/logo.png\">","zh":{"stem":"網頁上載到伺服器後，以下 HTML 碼的圖像未能顯示，但網頁其他內容正常。下列哪項可以解釋這個情況？","opts":[["logo.png 沒有上載到伺服器的 images 資料夾","正確。src 指定 images 資料夾內的 logo.png；檔案放錯目錄或沒有上載，圖像便不能顯示。"],["瀏覽器不支援 HTML","網頁其他內容正常顯示，表示瀏覽器支援 HTML。"],["伺服器的作業系統與製作網頁的電腦不同，不能讀取 PNG","HTML 是跨平台的，伺服器只是把檔案傳送給瀏覽器，作業系統不同不會令圖像不能顯示。"],["logo.png 的解像度太低，瀏覽器無法顯示","解像度低只會令圖像較模糊，仍然可以顯示。"]]},"en":{"stem":"After a web page is uploaded, the image in the HTML code below does not appear, but the rest of the page is fine. Which of the following can explain this?","opts":[["logo.png was not uploaded to the images folder on the server","Correct. src names logo.png in the images folder. If it is in the wrong folder or missing, the image cannot appear."],["The browser does not support HTML","The rest of the page appears, so the browser supports HTML."],["The server's OS differs from the authoring computer, so it cannot read PNG files","HTML is cross-platform, and the server only sends the file to the browser, so a different OS does not stop the image appearing."],["logo.png has too low a resolution for the browser to display","A low resolution only makes the image blurry. It still appears."]]},"unit":"C","ans":0},
+{"id":"C-c-06","topic":"c","src":"〔2025 1B Q4(a)〕","code":"<img src=\"photo.jpg\" width=\"400\" height=\"200\">","zh":{"stem":"photo.jpg 原本的尺寸是 800 × 600 像素。網頁以下列 HTML 碼顯示這張相片。下列哪項描述正確？","opts":[["相片會按原來比例縮小至 400 × 300，不會變形","寬及高都已指定為 400 × 200，相片會按指定尺寸顯示並被拉扁。"],["相片會變形，因為長寬比由 4 : 3 變為 2 : 1","正確。800 : 600 = 4 : 3，而 400 : 200 = 2 : 1，比例改變令相片變形。"],["下載相片所需的時間會縮短","瀏覽器下載的仍然是同一個檔案，只是顯示得較小，下載時間不變。"],["相片的檔案大小變為原來的六分之一","HTML 只改變顯示尺寸，不會改變伺服器上的檔案大小。"]]},"en":{"stem":"photo.jpg is originally 800 × 600 pixels. A page displays it with the HTML code below. Which of the following is correct?","opts":[["The photo is scaled in proportion to 400 × 300 without distortion","Width and height are both set to 400 × 200, so the photo is shown at that size and squashed."],["The photo is distorted because the aspect ratio changes from 4 : 3 to 2 : 1","Correct. 800 : 600 = 4 : 3 but 400 : 200 = 2 : 1, so the change of ratio distorts the photo."],["The photo takes less time to download","The browser still downloads the same file and only shows it smaller, so the download time is the same."],["The file size of the photo becomes one sixth","HTML only changes the display size, not the file size on the server."]]},"unit":"C","ans":1},
+{"id":"C-c-07","topic":"c","src":"〔2025 1B Q7(a)〕","zh":{"stem":"網上報名表以下拉式選單讓學生選擇班別，而不是讓學生自行輸入。這樣做有甚麼好處？","opts":[["把學生輸入的資料加密","加密由 HTTPS 負責，與下拉式選單無關。"],["確保學生輸入的班別一定正確","學生仍然可以選錯班別；下拉式選單只能確保輸入是有效的選項，不能確保正確。"],["令伺服器不需要再檢查收到的數據","數據在傳送途中仍可被修改，伺服器端仍應檢查收到的數據。"],["確保輸入的班別合理有效，減少輸入錯誤","正確。學生只能從有效的班別中選擇，避免打錯字或輸入不存在的班別。"]]},"en":{"stem":"An online application form lets students choose their class from a drop-down list instead of typing it. What is the advantage?","opts":[["It encrypts the data students enter","Encryption is done by HTTPS, not by a drop-down list."],["It ensures the class entered is always correct","A student can still choose the wrong class. A drop-down list only ensures a valid option, not a correct one."],["The server no longer needs to check the data it receives","Data can still be altered on the way, so the server should still check it."],["It ensures the class entered is reasonable and valid, reducing input errors","Correct. Students can only pick a valid class, avoiding typing mistakes and non-existent classes."]]},"unit":"C","ans":3},
+{"id":"C-c-08","topic":"c","src":"〔2019 1A Q25〕","fmt":"all3","truth":[1,2],"zh":{"stem":"下列哪些可以用 HTML 表格的屬性設定？","items":["儲存格之間的間距","表格的背景顏色","儲存格內圖像的檔案大小"],"itemWhy":["可以：例如 cellspacing 屬性。","可以：例如 bgcolor 屬性。","不可以：檔案大小由圖像檔案本身決定，不是表格屬性。"]},"en":{"stem":"Which of the following can be set by attributes of an HTML table?","items":["The spacing between cells","The background colour of the table","The file size of an image inside a cell"],"itemWhy":["Yes: e.g. the cellspacing attribute.","Yes: e.g. the bgcolor attribute.","No: the file size depends on the image file itself, not a table attribute."]},"unit":"C"},
+{"id":"C-c-09","topic":"c","src":"〔2025 1A Q22〕","fmt":"all3","truth":[2,3],"zh":{"stem":"下列有關 HTML 的描述，哪些正確？","items":["HTML 檔案必須以專用的網頁編輯軟件才能開啟及修改","HTML 檔案是純文字檔","HTML 標記不區分大小寫"],"itemWhy":["錯誤：HTML 是純文字，任何文字編輯器都能開啟及修改。","正確。","正確：<code>&lt;BODY&gt;</code> 與 <code>&lt;body&gt;</code> 效果相同。"]},"en":{"stem":"Which of the following statements about HTML are correct?","items":["An HTML file can only be opened and edited with special web-authoring software","An HTML file is a plain text file","HTML tags are not case-sensitive"],"itemWhy":["Wrong: HTML is plain text, so any text editor can open and edit it.","Correct.","Correct: <code>&lt;BODY&gt;</code> and <code>&lt;body&gt;</code> work the same."]},"unit":"C"},
+{"id":"C-c-10","topic":"c","src":"〔2022 1A Q24〕","fmt":"all3","truth":[1,2,3],"zh":{"stem":"設計學校網頁時，下列哪些是需要考慮的因素？","items":["網頁的載入時間","瀏覽是否容易","顏色配搭"],"itemWhy":["需要：圖像或影片太多會令網頁載入過慢。","需要：清晰的導航讓訪客容易找到資料。","需要：文字與背景顏色要有足夠對比，方便閱讀。2022 年只有 49% 考生答對同類題目。"]},"en":{"stem":"Which of the following should be considered when designing a school web page?","items":["The loading time of the page","Ease of navigation","The colour scheme"],"itemWhy":["Yes: too many images or videos make the page load slowly.","Yes: clear navigation helps visitors find information.","Yes: text and background need enough contrast. Only 49% of candidates answered a similar question correctly in 2022."]},"unit":"C"},
+{"id":"C-c-11","topic":"c","src":"〔2025 1A Q8〕","zh":{"stem":"把網頁上載到網頁伺服器之前，下列哪項<b>不需要</b>進行？","opts":[["以不同瀏覽器及不同屏幕大小的裝置測試網頁的顯示效果","不同瀏覽器的顯示可能有分別，上載前應測試。"],["檢查所有超連結是否有效","上載前應檢查超連結，避免出現失效連結。"],["把 HTML 檔案壓縮成 ZIP 檔才上載，供瀏覽器直接開啟","正確。瀏覽器不能直接把 ZIP 檔顯示為網頁，所以不會這樣做。"],["確認伺服器上的資料夾結構及檔案名稱與本機的相同","資料夾結構不同會令相對路徑失效，例如圖像不能顯示。"]]},"en":{"stem":"Which of the following is <b>not needed</b> before uploading web pages to a web server?","opts":[["Testing the pages in different browsers and on devices with different screen sizes","Pages may look different in different browsers, so they should be tested."],["Checking that all hyperlinks work","Hyperlinks should be checked to avoid broken links."],["Compressing the HTML files into a ZIP file for browsers to open directly","Correct. A browser cannot display a ZIP file as a web page, so this is not done."],["Making sure the folder structure and file names on the server match the local ones","A different structure breaks relative paths, e.g. images will not appear."]]},"unit":"C","ans":2},
+{"id":"C-c-12","topic":"c","src":"〔2024 1B Q3(c)〕","fmt":"all3","truth":[1,2],"zh":{"stem":"學校以 HTML 格式而不是純文字格式寄出通告電郵。下列哪些是這樣做的好處？","items":["可以加入表格及設定文字格式","可以加入超連結及圖像","保證所有收件人的電郵程式顯示效果完全相同"],"itemWhy":["正確：HTML 電郵可以設定文字格式、段落及表格。","正確：HTML 電郵可以加入多媒體元素及超連結。","錯誤：不同電郵程式對 HTML 的支援不同，顯示效果不一定相同。"]},"en":{"stem":"A school sends notice emails in HTML format instead of plain text. Which of the following are advantages?","items":["Tables and text formatting can be included","Hyperlinks and images can be included","Every recipient's email program is guaranteed to show it exactly the same"],"itemWhy":["Correct: HTML email can format text, paragraphs and tables.","Correct: HTML email can include multimedia elements and hyperlinks.","Wrong: email programs support HTML differently, so the display may differ."]},"unit":"C"},
+{"id":"C-c-13","topic":"c","src":"〔2025 1B Q4〕","code":"<img src=\"map.png\" alt=\"學校位置圖\">","codeEn":"<img src=\"map.png\" alt=\"School location map\">","zh":{"stem":"參考以下 HTML 碼。<code>alt</code> 屬性的作用是甚麼？","opts":[["滑鼠移到圖像上時放大圖像","alt 屬性不會改變圖像的顯示大小。"],["壓縮圖像以減少檔案大小，加快網頁的下載速度","alt 屬性不會改變圖像檔案，亦不影響下載時間。"],["圖像未能載入時顯示文字說明，並讓讀屏軟件讀出","正確。替代文字有助無障礙瀏覽，圖像不能顯示時亦可讓讀者知道內容。"],["指定圖像檔案的名稱及在伺服器上的儲存位置","指定圖像檔案的是 src 屬性。"]]},"en":{"stem":"Refer to the HTML code below. What is the purpose of the <code>alt</code> attribute?","opts":[["To enlarge the image when the mouse moves over it","The alt attribute does not change the display size."],["To compress the image to reduce its size and speed up downloading","The alt attribute does not change the file or the download time."],["To show a text description when the image cannot load, and let screen readers read it","Correct. Alternative text helps accessibility and tells readers what the image is when it cannot appear."],["To give the name and storage location of the image file on the server","The image file is given by the src attribute."]]},"unit":"C","ans":2},
+{"id":"C-c-14","topic":"c","src":"〔2015 1A Q19〕","zh":{"stem":"陳老師把課堂筆記由純文字（TXT）檔改為 HTML 檔放上網。下列哪項是改用 HTML 的原因？","opts":[["HTML 檔案一定比 TXT 檔案小","HTML 檔案包含標記，一般比內容相同的 TXT 檔案大。"],["HTML 可以加入多媒體元素及設定文字格式","正確。TXT 只能儲存純文字，HTML 可以加入圖像、超連結及格式。"],["HTML 檔案不能被其他人修改","HTML 是純文字，任何人取得檔案後都能修改。"],["只有 HTML 檔案能在不同作業系統上開啟","TXT 檔案同樣是跨平台的，所以跨平台不是改用 HTML 的原因。"]]},"en":{"stem":"Mr Chan changes his lesson notes from plain text (TXT) files to HTML files online. Which of the following is a reason for using HTML?","opts":[["HTML files are always smaller than TXT files","HTML files contain tags, so they are usually larger than TXT files with the same content."],["HTML can include multimedia elements and text formatting","Correct. TXT holds only plain text, while HTML can include images, hyperlinks and formatting."],["HTML files cannot be changed by others","HTML is plain text, so anyone with the file can edit it."],["Only HTML files can be opened on different operating systems","TXT files are cross-platform too, so this is not a reason to change to HTML."]]},"unit":"C","ans":1},
+{"id":"C-c-15","topic":"c","src":"","code":"<a href=\"notes/ch1.html\">第 1 章</a>","codeEn":"<a href=\"notes/ch1.html\">Chapter 1</a>","zh":{"stem":"網頁 <code>https://www.stc.edu.hk/ict/index.html</code> 內有以下 HTML 碼。按下連結後會開啟哪個網頁？","opts":[["<code>https://www.stc.edu.hk/notes/ch1.html</code>","相對 URL 由目前網頁所在的資料夾（ict）開始，而不是由網站根目錄開始。"],["<code>https://www.stc.edu.hk/ict/index.html/notes/ch1.html</code>","index.html 是檔案而不是資料夾，相對路徑不會接在檔案名稱之後。"],["<code>https://notes/ch1.html</code>","相對 URL 不會把 notes 當作網域名稱。"],["<code>https://www.stc.edu.hk/ict/notes/ch1.html</code>","正確。這是相對 URL，從目前網頁所在的 ict 資料夾開始找 notes/ch1.html。"]]},"en":{"stem":"The page <code>https://www.stc.edu.hk/ict/index.html</code> contains the HTML code below. Which page opens when the link is clicked?","opts":[["<code>https://www.stc.edu.hk/notes/ch1.html</code>","A relative URL starts from the current page's folder (ict), not the site root."],["<code>https://www.stc.edu.hk/ict/index.html/notes/ch1.html</code>","index.html is a file, not a folder, so the relative path is not added after it."],["<code>https://notes/ch1.html</code>","A relative URL does not treat notes as a domain name."],["<code>https://www.stc.edu.hk/ict/notes/ch1.html</code>","Correct. This is a relative URL, so notes/ch1.html is found from the ict folder of the current page."]]},"unit":"C","ans":3},
+{"id":"C-d-01","topic":"d","src":"","zh":{"stem":"下列哪項描述勒索軟件的行為？","opts":[["自我複製並經網絡傳播，不需依附其他檔案","這是蠕蟲的行為。"],["偽裝成有用的軟件，暗中建立後門讓黑客遙距控制","這是木馬程式的行為。"],["暗中收集用戶的瀏覽紀錄並傳送給第三者","這是間諜軟件的行為。"],["加密受害者的檔案，並要求付款才提供解密方法","正確。勒索軟件令數據無法存取，以此勒索金錢。"]]},"en":{"stem":"Which of the following describes the behaviour of ransomware?","opts":[["It copies itself across networks without attaching to other files","This is what a worm does."],["It pretends to be useful software and secretly opens a back door for remote control","This is what a Trojan horse does."],["It secretly collects the user's browsing history and sends it to a third party","This is what spyware does."],["It encrypts the victim's files and demands payment for decryption","Correct. Ransomware makes data inaccessible to extort money."]]},"unit":"C","ans":3},
+{"id":"C-d-02","topic":"d","src":"","zh":{"stem":"下列哪項是蠕蟲與電腦病毒的分別？","opts":[["蠕蟲會加密檔案並要求贖金","這描述的是勒索軟件。"],["蠕蟲不需依附其他檔案，可以自行經網絡複製及傳播","正確。病毒需要依附在其他檔案上，蠕蟲則可獨立傳播。"],["蠕蟲必須依附在可執行檔上，當檔案執行時才會傳播","這描述的是病毒。"],["蠕蟲不會消耗網絡頻寬","蠕蟲大量自我複製及傳播，會消耗頻寬及干擾網絡。"]]},"en":{"stem":"Which of the following is a difference between a worm and a computer virus?","opts":[["A worm encrypts files and demands a ransom","This describes ransomware."],["A worm does not need to attach to other files and can copy and spread over networks by itself","Correct. A virus attaches to other files, while a worm spreads independently."],["A worm must attach to an executable file and spreads when the file runs","This describes a virus."],["A worm does not use network bandwidth","A worm copies and spreads itself heavily, using up bandwidth and disrupting networks."]]},"unit":"C","ans":1},
+{"id":"C-d-03","topic":"d","src":"","zh":{"stem":"志強下載了一個「免費遊戲加速器」並自行安裝。程式表面上可以正常使用，但安裝後黑客可以遙距控制他的電腦。這個程式屬於哪一類惡意軟件？","opts":[["木馬程式","正確。木馬程式偽裝成有用的軟件，由用戶自行安裝，然後建立後門。"],["廣告軟件","廣告軟件主要不斷顯示廣告，不會讓黑客遙距控制電腦。"],["勒索軟件","勒索軟件會加密檔案並要求贖金，情境中沒有這些行為。"],["蠕蟲","蠕蟲會自行經網絡傳播，不需要用戶下載安裝；這個程式是由用戶自行安裝的。"]]},"en":{"stem":"Keung downloads and installs a \"free game booster\". It seems to work normally, but afterwards a hacker can control his computer remotely. What type of malware is it?","opts":[["Trojan horse","Correct. A Trojan pretends to be useful software, is installed by the user, and then opens a back door."],["Adware","Adware mainly shows advertisements. It does not give hackers remote control."],["Ransomware","Ransomware encrypts files and demands a ransom, which did not happen here."],["Worm","A worm spreads over networks by itself without being installed by the user. This program was installed by the user."]]},"unit":"C","ans":0},
+{"id":"C-d-04","topic":"d","src":"","zh":{"stem":"網上購物平台在減價日收到大量來自世界各地不同電腦的請求，令真正的顧客無法登入。這是哪種攻擊？","opts":[["數據包嗅探（中間人攻擊）","數據包嗅探是截取網絡上傳送的數據，不會令伺服器無法服務。"],["仿冒詐騙（社交工程）","仿冒詐騙是以欺騙手法誘使用戶透露敏感資料。"],["DDoS 攻擊","正確。大量來自不同電腦的請求令伺服器無法為正常用戶服務。"],["經動態網頁入侵（利用網頁漏洞）","經動態網頁入侵是利用網頁漏洞竊取或修改數據，不是以大量請求癱瘓伺服器。"]]},"en":{"stem":"On a sale day, an online shopping platform receives huge numbers of requests from different computers worldwide, and real customers cannot log in. What attack is this?","opts":[["Packet sniffing (man-in-the-middle)","Packet sniffing intercepts data on a network. It does not stop the server from serving."],["Phishing (social engineering)","Phishing tricks users into revealing sensitive information."],["DDoS attack","Correct. Floods of requests from many computers stop the server from serving normal users."],["Intrusion through dynamic web pages (exploiting page flaws)","This exploits web page flaws to steal or change data, not to overload the server with requests."]]},"unit":"C","ans":2},
+{"id":"C-d-05","topic":"d","src":"〔2019 1A Q35〕","zh":{"stem":"咖啡店提供不需要密碼、沒有加密的免費 WiFi。為甚麼不應使用這個 WiFi 進行網上銀行交易？","opts":[["銀行網站不能經公共 WiFi 開啟","銀行網站一般可以經任何網絡開啟。"],["公共 WiFi 的數據必定會經過咖啡店的電腦儲存","數據經接達點轉發，不一定儲存在咖啡店的電腦；問題在於數據沒有加密。"],["使用公共 WiFi 會令手機感染病毒","連接 WiFi 本身不會令手機感染病毒。"],["無線傳輸的數據沒有加密，可能被他人截取","正確。沒有加密的無線網絡讓他人可以截取傳送中的數據。"]]},"en":{"stem":"A café offers free WiFi with no password and no encryption. Why should it not be used for online banking?","opts":[["Bank websites cannot be opened over public WiFi","Bank websites can generally be opened over any network."],["All data on public WiFi must be stored on the café's computer","Data is forwarded by the access point, not necessarily stored on a café computer. The problem is the lack of encryption."],["Using public WiFi infects the phone with viruses","Connecting to WiFi by itself does not infect the phone."],["Wireless data is not encrypted and may be intercepted by others","Correct. An unencrypted wireless network lets others intercept data being sent."]]},"unit":"C","ans":3},
+{"id":"C-d-06","topic":"d","src":"〔2024 1A Q35〕","zh":{"stem":"登入學校內聯網時，系統要求用戶拖動滑桿完成拼圖。這項措施的目的是甚麼？","opts":[["偵測用戶的電腦有沒有感染病毒","拼圖與偵測病毒無關。"],["加密用戶輸入的密碼","拼圖不會加密任何資料；加密傳輸由 SSL／TLS 負責。"],["驗證登入者是人類，防止程式自動重複嘗試登入","正確。這是 CAPTCHA。"],["確認登入者是帳戶的真正擁有人，防止帳戶被盜用","CAPTCHA 只能分辨人類與程式，不能確認是哪一個人。"]]},"en":{"stem":"When logging in to the school intranet, users must drag a slider to complete a puzzle. What is the purpose?","opts":[["To detect whether the user's computer has a virus","The puzzle has nothing to do with detecting viruses."],["To encrypt the password entered","The puzzle encrypts nothing. Encrypting the transmission is done by SSL/TLS."],["To verify that the user is a human and stop programs from trying to log in repeatedly","Correct. This is a CAPTCHA."],["To confirm the user is the real account owner and prevent account theft","A CAPTCHA only tells humans from programs. It cannot confirm which person it is."]]},"unit":"C","ans":2},
+{"id":"C-d-07","topic":"d","src":"","zh":{"stem":"下列哪項屬「你所具備的」身分鑑定方法？","opts":[["智能卡","智能卡是權標，屬「你所擁有的」。"],["以手機收到的一次性密碼","收取一次性密碼的手機屬「你所擁有的」。"],["指紋","正確。指紋是物理生物認證，屬「你所具備的」。"],["保安問題的答案","保安問題的答案屬「你所知道的」。"]]},"en":{"stem":"Which of the following is a \"something you are\" authentication method?","opts":[["Smart card","A smart card is a token, i.e. something you have."],["A one-time password received on a phone","The phone receiving the one-time password is something you have."],["Fingerprint","Correct. A fingerprint is physical biometrics, i.e. something you are."],["The answer to a security question","The answer to a security question is something you know."]]},"unit":"C","ans":2},
+{"id":"C-d-08","topic":"d","src":"","zh":{"stem":"下列哪項屬生物認證？","opts":[["話音識別：分析說話者的聲紋以確認身分","正確。話音識別屬行為生物認證。"],["語音識別：把用戶的說話轉換為文字","語音識別只是把語音轉為文字，不能確認說話者的身分。"],["輸入預先設定的圖案密碼","圖案密碼屬「你所知道的」。"],["以保安權標產生的密碼登入","保安權標屬「你所擁有的」，不是生物認證。"]]},"en":{"stem":"Which of the following is biometric authentication?","opts":[["Voice recognition: analysing the speaker's voiceprint to confirm identity","Correct. Voice recognition is behavioural biometrics."],["Speech recognition: converting the user's speech into text","Speech recognition only turns speech into text. It cannot confirm who is speaking."],["Entering a preset pattern password","A pattern password is something you know."],["Logging in with a code from a security token","A security token is something you have, not biometrics."]]},"unit":"C","ans":0},
+{"id":"C-d-09","topic":"d","src":"〔2022 1B Q3(d)〕","zh":{"stem":"下列哪項描述防火牆的功能？","opts":[["掃描下載的檔案，偵測病毒特徵碼並隔離受感染檔案","這是防毒軟件的功能；公開試中「防止病毒」不獲給分。"],["在公共網絡上建立加密通道，並隱藏用戶的 IP 位址","這是 VPN 的功能。"],["按保安規則允許或阻擋數據包，防止未經授權存取","正確。防火牆按過濾規則封鎖數據包。"],["加密瀏覽器與網頁伺服器之間傳送的數據","這是 SSL／TLS 的功能。"]]},"en":{"stem":"Which of the following describes the function of a firewall?","opts":[["Scanning downloaded files for virus signatures and quarantining infected files","This is antivirus software. \"Preventing viruses\" is not accepted in the public exam."],["Building an encrypted tunnel over a public network and hiding the user's IP address","This is a VPN."],["Allowing or blocking data packets by security rules to prevent unauthorised access","Correct. A firewall blocks packets according to its filtering rules."],["Encrypting data sent between the browser and the web server","This is SSL/TLS."]]},"unit":"C","ans":2},
+{"id":"C-d-10","topic":"d","src":"〔2021 1B Q1(d)〕","fmt":"all3","truth":[1,2],"zh":{"stem":"一間公司在路由器與內部網絡之間設置防火牆。下列哪些描述正確？","items":["可以設定規則，阻擋來自某些 IP 位址的數據包","可以防止外部用戶未經授權存取內部網絡","可以清除內部電腦已感染的病毒"],"itemWhy":["正確：防火牆按規則過濾數據包。","正確：防火牆可阻擋未經授權的連線。","錯誤：清除病毒是防毒軟件的工作。"]},"en":{"stem":"A company installs a firewall between its router and its internal network. Which of the following are correct?","items":["Rules can be set to block packets from certain IP addresses","It can prevent outside users from accessing the internal network without authorisation","It can remove viruses already on internal computers"],"itemWhy":["Correct: a firewall filters packets by rules.","Correct: a firewall can block unauthorised connections.","Wrong: removing viruses is the job of antivirus software."]},"unit":"C"},
+{"id":"C-d-11","topic":"d","src":"〔2018 1B Q3(a)(i)〕","zh":{"stem":"為甚麼防毒軟件需要定期更新？","opts":[["更新後可以解密被勒索軟件加密的檔案","防毒軟件不能解密已被勒索軟件加密的檔案。"],["更新病毒定義檔案，以偵測新出現的病毒","正確。防毒軟件以病毒特徵碼偵測病毒，新病毒的特徵碼要靠更新取得。"],["更新後可以取代防火牆的功能","防毒軟件與防火牆的功能不同，不能互相取代。"],["更新後可以加密電腦內所有檔案","防毒軟件不負責加密檔案。"]]},"en":{"stem":"Why does antivirus software need regular updates?","opts":[["So that it can decrypt files encrypted by ransomware","Antivirus software cannot decrypt files already encrypted by ransomware."],["To update the virus definition files so new viruses can be detected","Correct. Antivirus software detects viruses by signatures, and signatures of new viruses come from updates."],["So that it can replace the firewall","Antivirus software and a firewall do different jobs and cannot replace each other."],["So that it can encrypt all files on the computer","Antivirus software does not encrypt files."]]},"unit":"C","ans":1},
+{"id":"C-d-12","topic":"d","src":"〔2024 1A Q18〕","zh":{"stem":"志明發現電腦內的檔案全部不能開啟，畫面彈出訊息要求他付款才可取回檔案。他應<b>立即</b>做甚麼？","opts":[["按訊息指示付款以取回檔案","付款不保證能取回檔案，亦會助長犯罪。"],["把被加密的檔案複製到外置硬碟備份","檔案已被加密，複製沒有作用，還可能令外置硬碟受感染。"],["中斷電腦的網絡連接","正確。先中斷網絡，防止勒索軟件擴散到網絡上其他電腦。"],["執行防毒軟件掃描電腦","防毒軟件不能解密已被加密的檔案，而且掃描期間勒索軟件仍可能經網絡擴散；2024 年有 30% 考生選這答案。"]]},"en":{"stem":"Ming finds none of his files can be opened, and a message demands payment to get them back. What should he do <b>immediately</b>?","opts":[["Pay as the message says to get the files back","Paying does not guarantee the files come back, and it encourages crime."],["Copy the encrypted files to an external hard disk as a backup","The files are already encrypted, so copying is useless and may infect the external disk."],["Disconnect the computer from the network","Correct. Disconnecting first stops the ransomware spreading to other computers on the network."],["Run antivirus software to scan the computer","Antivirus software cannot decrypt encrypted files, and the ransomware may spread over the network during the scan. 30% of candidates chose this in 2024."]]},"unit":"C","ans":2},
+{"id":"C-d-13","topic":"d","src":"〔2023 1B Q5(d)〕","fmt":"all3","truth":[1,2],"code":"寄件人：hkpost-delivery@mail-service.com\n主旨：包裹未能派送\n內容：你的包裹因運費不足未能派送，請於 24 小時內按以下連結補交 $12 運費，否則包裹將被退回。","codeEn":"From: hkpost-delivery@mail-service.com\nSubject: Parcel could not be delivered\nMessage: Your parcel could not be delivered because the postage was insufficient. Click the link below within 24 hours to pay the $12 balance, or the parcel will be returned.","zh":{"stem":"敏儀收到以下自稱香港郵政的電郵。下列哪些是這封電郵可疑之處？","items":["寄件人的網域不是香港郵政的官方網域","以「24 小時內」催促收件人行動","電郵沒有附件"],"itemWhy":["可疑：寄件人網域是 mail-service.com，不是官方網域。","可疑：仿冒詐騙常以催促語氣令人來不及思考。","不是可疑之處：有沒有附件都不能說明電郵是否真確；這封電郵是以連結誘騙收件人。"]},"en":{"stem":"Mandy receives the email below, which claims to be from Hongkong Post. Which of the following are suspicious features?","items":["The sender's domain is not the official Hongkong Post domain","It pressures the recipient to act \"within 24 hours\"","The email has no attachment"],"itemWhy":["Suspicious: the sender's domain is mail-service.com, not an official domain.","Suspicious: phishing often uses urgency so that people do not stop to think.","Not suspicious: having an attachment or not says nothing about whether it is genuine. This email tricks people with a link."]},"unit":"C"},
+{"id":"C-d-14","topic":"d","src":"〔2023 1B Q5(d)〕","zh":{"stem":"敏儀按下上題仿冒電郵中的連結，並輸入了信用卡資料。下列哪項描述了她面對的風險？","opts":[["她的電郵程式會自動把這封電郵轉發給所有聯絡人","按下連結不會令電郵程式自動轉發電郵。"],["她的電郵帳戶會被郵件伺服器刪除","按下連結不會令電郵帳戶被刪除。"],["她被重新導向至仿冒網站，輸入的信用卡資料會被盜取","正確。仿冒詐騙以假網站騙取用戶的敏感資料。"],["她電腦的防火牆會被永久關閉","開啟網頁不會令防火牆被關閉。"]]},"en":{"stem":"Mandy clicks the link in the phishing email above and enters her credit card details. Which of the following describes the risk she faces?","opts":[["Her email program will forward the email to all her contacts","Clicking a link does not make the email program forward emails."],["Her email account will be deleted by the mail server","Clicking a link does not delete the email account."],["She was redirected to a fake website, and her credit card details will be stolen","Correct. Phishing uses fake websites to steal sensitive information."],["Her computer's firewall will be switched off permanently","Opening a web page does not switch off the firewall."]]},"unit":"C","ans":2},
+{"id":"C-d-15","topic":"d","src":"","zh":{"stem":"下列哪項描述「仿冒詐騙」？","opts":[["以欺騙手法誘使用戶透露密碼、信用卡號碼等敏感資料","正確。"],["未經授權進入系統，竊取資料或修改網站的內容","這是黑客入侵（網頁置換）。"],["向大量用戶發送未經要求、宣傳產品的廣告電郵","這是垃圾電郵。"],["未經授權截取兩人之間的通訊","這是竊聽。"]]},"en":{"stem":"Which of the following describes \"phishing\"?","opts":[["Tricking users into revealing sensitive data such as passwords and credit card numbers","Correct."],["Entering a system without authorisation to steal data or change a website's content","This is hacking (website defacement)."],["Sending unrequested emails advertising products to many users","This is junk email (spam)."],["Intercepting communication between two people without authorisation","This is eavesdropping."]]},"unit":"C","ans":0},
+{"id":"C-d-16","topic":"d","src":"","zh":{"stem":"子晴使用瀏覽器的私密瀏覽模式上網。下列哪項正確？","opts":[["網站及互聯網服務供應商都無法記錄或知道她瀏覽了甚麼網站","網站及服務供應商仍然可以記錄她的瀏覽活動。"],["她的電腦不會感染惡意軟件","私密瀏覽模式不能阻擋惡意軟件。"],["關閉視窗後，該電腦不會保留這段時間的瀏覽紀錄及 cookie","正確。私密瀏覽模式只影響本機的紀錄。"],["所有經網絡傳送的數據都會被加密","私密瀏覽模式不會加密傳輸；加密要靠 HTTPS 或 VPN。"]]},"en":{"stem":"Jessica browses in her browser's private browsing mode. Which of the following is correct?","opts":[["Websites and her ISP cannot record or know which websites she visited","Websites and the ISP can still record her activity."],["Her computer cannot be infected by malware","Private browsing does not block malware."],["After closing the window, the computer keeps no browsing history or cookies from the session","Correct. Private browsing only affects records on the local computer."],["All data sent over the network is encrypted","Private browsing does not encrypt traffic. Encryption needs HTTPS or a VPN."]]},"unit":"C","ans":2},
+{"id":"C-d-17","topic":"d","src":"〔2019 2B Q3〕","zh":{"stem":"下列有關 VPN 的描述，哪項正確？","opts":[["使用後網絡速度必定比不使用時快","加密及經 VPN 伺服器轉發會增加負擔，速度不一定較快。"],["可以掃描並清除電腦內的病毒","清除病毒是防毒軟件的工作。"],["在公共網絡上建立加密通道，並可隱藏用戶的真實 IP 位址","正確。VPN 讓私有網絡在不安全的網絡上保密通訊。"],["是一條由電訊商鋪設、只供該公司兩個辦公室之間使用的實體線路","這是專線；VPN 是經互聯網建立的虛擬加密通道。"]]},"en":{"stem":"Which of the following about VPNs is correct?","opts":[["The network is always faster when using it","Encryption and routing through the VPN server add overhead, so it is not necessarily faster."],["It can scan for and remove viruses on the computer","Removing viruses is the job of antivirus software."],["It builds an encrypted tunnel over a public network and can hide the user's real IP address","Correct. A VPN lets a private network communicate securely over an insecure network."],["It is a physical line laid by a telecom company for use only between the company's two offices","This is a leased line. A VPN is a virtual encrypted tunnel over the Internet."]]},"unit":"C","ans":2},
+{"id":"C-d-18","topic":"d","src":"〔2016 2B Q1〕","zh":{"stem":"咖啡店把 WiFi 由不設密碼改為使用 WPA3。下列哪項是這項改變的好處？","opts":[["顧客連接 WiFi 時不再需要輸入密碼","使用 WPA3 後，顧客需要輸入密碼才可連接。"],["可以阻擋顧客瀏覽所有惡意網站","WPA3 只保障無線傳輸，不能過濾網站。"],["網絡速度會因此加快","WPA3 是保安協議，不會令網絡速度加快。"],["無線傳輸的數據會被加密","正確。WPA3 會加密裝置與接達點之間傳送的數據。"]]},"en":{"stem":"A café changes its WiFi from no password to WPA3. Which of the following is an advantage of this change?","opts":[["Customers no longer need a password to connect","With WPA3, customers need a password to connect."],["It blocks customers from visiting all malicious websites","WPA3 only protects wireless transmission. It does not filter websites."],["The network becomes faster","WPA3 is a security protocol. It does not make the network faster."],["Wireless data will be encrypted","Correct. WPA3 encrypts data sent between devices and the access point."]]},"unit":"C","ans":3},
+{"id":"C-d-19","topic":"d","src":"","ans":3,"zh":{"stem":"下列哪項無線網絡安全協議的保安程度最高？","opts":[["WEP","WEP 是最早期的協議，很容易被破解，不應再使用。"],["WPA","WPA 取代了 WEP，但保安程度低於 WPA2 及 WPA3。"],["WPA2","WPA2 的保安程度高於 WPA，但低於較新的 WPA3。"],["WPA3","正確。WPA3 是四者中最新、保安程度最高的協議。"]]},"en":{"stem":"Which of the following wireless security protocols gives the highest level of security?","opts":[["WEP","WEP is the earliest protocol and is easily cracked. It should not be used."],["WPA","WPA replaced WEP but is less secure than WPA2 and WPA3."],["WPA2","WPA2 is more secure than WPA but less secure than the newer WPA3."],["WPA3","Correct. WPA3 is the newest and most secure of the four."]]},"unit":"C"},
+{"id":"C-d-20","topic":"d","src":"〔2013 2B Q1〕","fmt":"all3","truth":[1,2],"zh":{"stem":"下列哪些措施可以提升家用無線路由器的保安？","items":["把保安協議由 WEP 改為 WPA3","使用較長的保安金鑰","把網絡名稱（SSID）改為住戶的姓名及單位號碼"],"itemWhy":["可以：WEP 很容易被破解，WPA3 的保安程度較高。","可以：金鑰越長，越難被破解。","不可以：SSID 只是網絡名稱，改為姓名及單位號碼不會提升保安，反而洩露個人資料。"]},"en":{"stem":"Which of the following measures improve the security of a home wireless router?","items":["Changing the security protocol from WEP to WPA3","Using a longer security key","Changing the network name (SSID) to the family's name and flat number"],"itemWhy":["Yes: WEP is easily cracked, and WPA3 is more secure.","Yes: a longer key is harder to crack.","No: the SSID is only a name. Using the family's name and flat number adds no security and reveals personal data."]},"unit":"C"},
+{"id":"C-d-21","topic":"d","src":"","zh":{"stem":"下列哪項是對稱式加密的特點？","opts":[["只要知道加密方法，不需要密碼匙也能解密","沒有密碼匙便不能解密密文。"],["用寄件人的私人密碼匙加密，用寄件人的公開密碼匙解密","這是非對稱式加密中數碼簽署的做法。"],["每個用戶擁有一對公開密碼匙及私人密碼匙","這是非對稱式加密的特點。"],["加密和解密使用相同的密碼匙","正確。"]]},"en":{"stem":"Which of the following is a feature of symmetric encryption?","opts":[["Knowing the method is enough to decrypt without a key","Ciphertext cannot be decrypted without the key."],["Encrypt with the sender's private key and decrypt with the sender's public key","This is how digital signatures work in asymmetric encryption."],["Each user has a pair of public and private keys","This is a feature of asymmetric encryption."],["The same key is used for encryption and decryption","Correct."]]},"unit":"C","ans":3},
+{"id":"C-d-22","topic":"d","src":"","zh":{"stem":"下列哪項是對稱式加密的缺點？","opts":[["每個用戶必須擁有一對公開及私人密碼匙","這是非對稱式加密的要求。"],["加密及解密的速度比非對稱式加密慢","對稱式加密的運算一般比非對稱式加密快。"],["傳送密文前，雙方必須經安全途徑交換密碼匙","正確。如果密碼匙在交換時被截取，密文便可被解密。"],["只能加密文字，不能加密圖像或影片","對稱式加密可以加密任何數碼數據。"]]},"en":{"stem":"Which of the following is a disadvantage of symmetric encryption?","opts":[["Every user must have a pair of public and private keys","This is required by asymmetric encryption."],["It encrypts and decrypts more slowly than asymmetric encryption","Symmetric encryption is generally faster than asymmetric encryption."],["Both parties must exchange the key through a secure channel before sending ciphertext","Correct. If the key is intercepted during exchange, the ciphertext can be decrypted."],["It can only encrypt text, not images or videos","Symmetric encryption can encrypt any digital data."]]},"unit":"C","ans":2},
+{"id":"C-d-23","topic":"d","src":"〔2025 1B Q2(b)〕","zh":{"stem":"小美要把一份機密檔案傳送給阿強，並確保只有阿強能夠讀取。在 PKI 下，應如何使用密碼匙？","opts":[["小美用自己的私人密碼匙加密，阿強用小美的公開密碼匙解密","任何人都可取得小美的公開密碼匙並解密，不能保密；這是數碼簽署的做法。"],["小美用阿強的公開密碼匙加密，阿強用自己的私人密碼匙解密","正確。只有阿強持有自己的私人密碼匙，所以只有他能解密。"],["小美用阿強的私人密碼匙加密，阿強用自己的公開密碼匙解密","小美不會擁有阿強的私人密碼匙。"],["小美用自己的公開密碼匙加密，阿強用小美的私人密碼匙解密","阿強沒有小美的私人密碼匙。"]]},"en":{"stem":"May wants to send a confidential file to Keung and make sure only Keung can read it. Under PKI, how should the keys be used?","opts":[["May encrypts with her own private key; Keung decrypts with May's public key","Anyone can get May's public key and decrypt it, so it is not confidential. This is how digital signatures work."],["May encrypts with Keung's public key; Keung decrypts with his own private key","Correct. Only Keung holds his private key, so only he can decrypt it."],["May encrypts with Keung's private key; Keung decrypts with his own public key","May would not have Keung's private key."],["May encrypts with her own public key; Keung decrypts with May's private key","Keung does not have May's private key."]]},"unit":"C","ans":1},
+{"id":"C-d-24","topic":"d","src":"〔2024 1B Q3(b)〕","zh":{"stem":"學校以數碼簽署發出電子通告。家長要確認通告確實由學校發出，而且內容沒有被修改，應使用哪條密碼匙驗證數碼簽署？","opts":[["家長自己的公開密碼匙","家長的公開密碼匙用於別人向家長傳送機密資料，與驗證學校的簽署無關。"],["學校的私人密碼匙","學校的私人密碼匙只有學校持有，用來簽署而不是驗證。"],["學校的公開密碼匙","正確。學校用自己的私人密碼匙簽署，家長用學校的公開密碼匙驗證。"],["家長自己的私人密碼匙","驗證數碼簽署不需要家長的密碼匙。"]]},"en":{"stem":"A school sends an e-notice with a digital signature. To confirm it came from the school and has not been changed, which key should a parent use to verify the signature?","opts":[["The parent's own public key","The parent's public key is for others to send confidential data to the parent. It does not verify the school's signature."],["The school's private key","Only the school holds its private key, which is for signing, not verifying."],["The school's public key","Correct. The school signs with its own private key, and parents verify with the school's public key."],["The parent's own private key","Verifying a digital signature does not need the parent's keys."]]},"unit":"C","ans":2},
+{"id":"C-d-25","topic":"d","src":"","fmt":"all3","truth":[1,2],"zh":{"stem":"校長以數碼簽署簽署一份電子文件。數碼簽署可以達到下列哪些目的？","items":["確認文件由校長發出","確認文件內容在簽署後沒有被修改","令文件內容保密，其他人無法閱讀"],"itemWhy":["可以：只有校長持有自己的私人密碼匙，簽署可證明文件由他發出（不可否認性）。","可以：內容被修改後，簽署便無法通過驗證（數據完整性）。","不可以：數碼簽署不會加密文件內容；保密要用收件人的公開密碼匙加密。"]},"en":{"stem":"A principal signs an electronic document with a digital signature. Which of the following can the digital signature achieve?","items":["Confirming the document was sent by the principal","Confirming the content has not been changed since signing","Keeping the content confidential so others cannot read it"],"itemWhy":["Yes: only the principal holds his private key, so the signature proves he sent it (non-repudiation).","Yes: if the content is changed, the signature fails verification (data integrity).","No: a digital signature does not encrypt the content. Confidentiality needs encryption with the recipient's public key."]},"unit":"C"},
+{"id":"C-d-26","topic":"d","src":"","fmt":"all3","truth":[1,3],"zh":{"stem":"下列哪些是數碼證書包含的內容？","items":["擁有人的公開密碼匙","擁有人的私人密碼匙","核證機關（CA）的數碼簽署"],"itemWhy":["包含：數碼證書用來證明這條公開密碼匙屬於擁有人。","不包含：私人密碼匙只由擁有人保管，不會放在公開的證書內。","包含：CA 以數碼簽署證明證書由它簽發。"]},"en":{"stem":"Which of the following are contained in a digital certificate?","items":["The owner's public key","The owner's private key","The digital signature of the certification authority (CA)"],"itemWhy":["Contained: the certificate proves that this public key belongs to the owner.","Not contained: the private key is kept only by the owner and never put in a public certificate.","Contained: the CA's digital signature proves it issued the certificate."]},"unit":"C"},
+{"id":"C-d-27","topic":"d","src":"","zh":{"stem":"核證機關（例如香港郵政核證機關）的主要工作是甚麼？","opts":[["簽發數碼證書，證明某條公開密碼匙屬於某個人或機構","正確。"],["替用戶保管私人密碼匙，以免遺失或被他人盜用","私人密碼匙由擁有人自行保管，核證機關不會代為保管。"],["為網站分配及管理網域名稱，並記錄擁有人資料","網域名稱由網域註冊機構分配，不是核證機關的工作。"],["為網絡裝置分配 IP 位址","IP 位址的分配與核證機關無關。"]]},"en":{"stem":"What is the main job of a certification authority (e.g. Hongkong Post Certification Authority)?","opts":[["Issuing digital certificates that prove a public key belongs to a person or organisation","Correct."],["Keeping users' private keys so they are not lost or stolen","Private keys are kept by their owners. A CA does not keep them."],["Assigning and managing domain names for websites and recording their owners","Domain names are assigned by domain registries, not CAs."],["Assigning IP addresses to network devices","Assigning IP addresses has nothing to do with CAs."]]},"unit":"C","ans":0},
+{"id":"C-d-28","topic":"d","src":"","zh":{"stem":"一個系統把加密密碼匙的長度由 128 位元增加至 256 位元。下列哪項正確？","opts":[["可以防止社交工程攻擊","社交工程欺騙的是人，與密碼匙長度無關。"],["以暴力方式破解所需的時間大大增加","正確。256 位元密碼匙的可能組合遠多於 128 位元，較難破解。"],["電腦處理器的字長也要由 128 位元增加至 256 位元","密碼匙長度與處理器字長無關。"],["數據的傳輸時間會加倍","密碼匙長度不影響傳輸時間（加密及解密的運算時間則可能增加）。"]]},"en":{"stem":"A system increases its encryption key length from 128 bits to 256 bits. Which of the following is correct?","opts":[["It prevents social engineering attacks","Social engineering tricks people. It has nothing to do with key length."],["Breaking it by brute force takes much longer","Correct. A 256-bit key has far more possible combinations than a 128-bit key, so it is harder to break."],["The processor's word length must also increase from 128 to 256 bits","Key length has nothing to do with the processor's word length."],["The data transmission time doubles","Key length does not affect transmission time (encryption and decryption may take longer to compute)."]]},"unit":"C","ans":1},
+{"id":"C-d-29","topic":"d","src":"〔2021 2B Q3(d)〕","zh":{"stem":"學生登入學校內聯網後，只可以閱讀而不能修改教師上載的教材。「只可以閱讀」這項限制屬於下列哪一項？","opts":[["數碼簽署","數碼簽署用於確認寄件人及內容完整，與存取權限無關。"],["授權","正確。授權（存取權限控制）決定已登入的用戶可以存取甚麼及進行甚麼操作。"],["身分鑑定","身分鑑定是確認用戶是誰（例如登入），不決定用戶可以做甚麼。"],["加密","加密是把明文轉為密文，與存取權限無關。"]]},"en":{"stem":"After logging in to the school intranet, students can only read, not change, the teachers' materials. What is this \"read-only\" restriction?","opts":[["Digital signature","A digital signature confirms the sender and integrity. It is not about access rights."],["Authorisation","Correct. Authorisation (access rights control) decides what a logged-in user can access and do."],["Authentication","Authentication confirms who the user is (e.g. logging in). It does not decide what the user can do."],["Encryption","Encryption turns plaintext into ciphertext. It is not about access rights."]]},"unit":"C","ans":1},
+{"id":"C-d-30","topic":"d","src":"","zh":{"stem":"下列哪項屬於雙重驗證（即使用兩種不同類別的身分鑑定方法）？","opts":[["輸入密碼後，再輸入以 SMS 收到的一次性密碼","正確。密碼屬「你所知道的」，收 SMS 的手機屬「你所擁有的」，是兩種不同類別。"],["先後輸入兩個不同的密碼，例如登入密碼及交易密碼","兩個密碼都屬「你所知道的」。"],["先後掃描兩隻手指的指紋","兩個指紋都屬「你所具備的」。"],["輸入密碼後，再回答預先設定的保安問題","密碼及保安問題都屬「你所知道的」，是同一類別。"]]},"en":{"stem":"Which of the following is two-factor authentication (using two different categories of authentication)?","opts":[["Entering a password and then a one-time password received by SMS","Correct. The password is something you know, and the phone receiving the SMS is something you have."],["Entering two different passwords, e.g. a login password and a transaction password","Both passwords are something you know."],["Scanning the fingerprints of two fingers one after the other","Both fingerprints are something you are."],["Entering a password and then answering a preset security question","Both are something you know, the same category."]]},"unit":"C","ans":0},
+{"id":"C-d-31","topic":"d","src":"〔2025 1B Q2(a)〕","fmt":"all3","truth":[1,2],"zh":{"stem":"網上銀行在用戶轉賬時，以 SMS 發送一次性密碼。下列哪些是一次性密碼的特點？","items":["只可以使用一次","在短時間後失效","由用戶自行設定，方便記憶"],"itemWhy":["正確：用過後即失效，被截取亦不能重用。","正確：一次性密碼有時限。","錯誤：一次性密碼由系統隨機產生，不可預測，不是由用戶設定。"]},"en":{"stem":"When a user transfers money, an online bank sends a one-time password by SMS. Which of the following are features of a one-time password?","items":["It can only be used once","It expires after a short time","It is set by the user so it is easy to remember"],"itemWhy":["Correct: it becomes invalid after use, so an intercepted one cannot be reused.","Correct: a one-time password has a time limit.","Wrong: it is generated randomly by the system and is unpredictable, not set by the user."]},"unit":"C"},
+{"id":"C-d-32","topic":"d","src":"〔2023 1A Q38〕","fmt":"2of4","truth":[2,4],"zh":{"stem":"網上商店使用 SSL／TLS。下列哪些描述正確？","items":["防止顧客的電腦感染病毒","加密顧客瀏覽器與網頁伺服器之間傳送的信用卡資料","保障顧客電腦的 DNS 查詢","協助顧客驗證網站的身分"],"itemWhy":["錯誤：SSL 加密傳輸，不能偵測或清除病毒。","正確：SSL 在瀏覽器與網頁伺服器之間建立加密通訊。","錯誤：SSL 不保障 DNS 查詢。","正確：網站的數碼證書讓顧客確認網站的身分。"]},"en":{"stem":"An online shop uses SSL/TLS. Which of the following are correct?","items":["It prevents customers' computers from being infected by viruses","It encrypts credit card data sent between the customer's browser and the web server","It protects DNS queries from customers' computers","It helps customers verify the identity of the website"],"itemWhy":["Wrong: SSL encrypts the transmission. It cannot detect or remove viruses.","Correct: SSL sets up encrypted communication between the browser and the web server.","Wrong: SSL does not protect DNS queries.","Correct: the website's digital certificate lets customers confirm its identity."]},"unit":"C"},
+{"id":"C-d-33","topic":"d","src":"〔2023 1B Q4(c)(i)〕","zh":{"stem":"學校網站要由 HTTP 改為使用 HTTPS。學校須先取得下列哪項？","opts":[["一套防毒軟件","防毒軟件與建立 HTTPS 連線無關。"],["一個新的網域名稱","沿用原有網域名稱即可；2023 年不少考生誤答「申請網域名稱」。"],["數碼證書","正確。網站需要數碼證書（SSL／TLS 證書），才能與瀏覽器建立加密連線。"],["一個固定的 MAC 位址","MAC 位址由網絡介面卡決定，與使用 HTTPS 無關。"]]},"en":{"stem":"A school website will change from HTTP to HTTPS. What must the school obtain first?","opts":[["Antivirus software","Antivirus software has nothing to do with setting up HTTPS."],["A new domain name","The existing domain name can be kept. Many candidates wrongly answered \"apply for a domain name\" in 2023."],["A digital certificate","Correct. The site needs a digital certificate (SSL/TLS certificate) to set up encrypted connections with browsers."],["A fixed MAC address","The MAC address is set by the network interface card and has nothing to do with HTTPS."]]},"unit":"C","ans":2},
+{"id":"C-d-34","topic":"d","src":"〔2024 1B Q2(c)〕","fmt":"2of4","truth":[1,3],"zh":{"stem":"學校內聯網為密碼訂立要求。下列哪些要求能令密碼較難被猜中？","items":["必須混合大寫字母、小寫字母、數字及符號","以出生日期作為密碼","不可包含登入名稱","所有系統使用同一個密碼"],"itemWhy":["能：組合越多，可能的密碼越多。","不能：出生日期是容易被猜中的個人資料。","能：包含登入名稱的密碼容易被猜中。","不能：一個系統的密碼外洩，其他系統也會受影響；這不會令密碼較難被猜中。"]},"en":{"stem":"A school intranet sets password requirements. Which of the following make passwords harder to guess?","items":["It must mix upper-case letters, lower-case letters, digits and symbols","Use the date of birth as the password","It must not contain the login name","Use the same password for every system"],"itemWhy":["Yes: more kinds of characters give more possible passwords.","No: a date of birth is personal data that is easy to guess.","Yes: a password containing the login name is easy to guess.","No: if one system's password leaks, the others are affected too. It does not make the password harder to guess."]},"unit":"C"},
+{"id":"C-d-35","topic":"d","src":"〔2018 1A Q38〕","zh":{"stem":"一間公司把客戶數據庫加密。下列哪項是這樣做的好處？","opts":[["數據庫檔案的大小會因此減少","加密不是壓縮，不會令檔案變小。"],["可以防止黑客刪除或修改數據庫內的紀錄","加密不能阻止數據被刪除或修改。"],["數據被盜後，未經授權的人亦難以讀取內容","正確。加密令黑客不能輕易讀取機密資料。"],["可以防止黑客複製或下載數據庫檔案","加密不能阻止檔案被複製或收集，只令內容難以讀取。"]]},"en":{"stem":"A company encrypts its customer database. Which of the following is an advantage?","opts":[["The database file becomes smaller","Encryption is not compression, so the file does not get smaller."],["It prevents hackers from deleting or changing records in the database","Encryption cannot stop data being deleted or changed."],["Even if the data is stolen, unauthorised people cannot easily read it","Correct. Encryption stops hackers from easily reading confidential data."],["It prevents hackers from copying or downloading the database file","Encryption cannot stop the file being copied or collected. It only makes the content hard to read."]]},"unit":"C","ans":2}
+);
+
+</script>
+<script>
+/* HKDSE ICT MC 練習平台：介面及數據處理
+   數據儲存有兩種模式：
+   - Apps Script 模式（經 Google Apps Script 網頁應用程式開啟）：學生以學校 Google 帳戶開啟，作答紀錄存於 Google 試算表。
+   - 示範模式（直接開啟 index.html）：不用登入，作答紀錄只存於這個瀏覽器的 localStorage。
+*/
+(function(){
+"use strict";
+const QB=(window.QBANK||[]).slice();
+const PREFIX="mcp-";
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const pref={get(k){try{return localStorage.getItem(PREFIX+k)}catch(e){return null}},set(k,v){try{localStorage.setItem(PREFIX+k,v)}catch(e){}}};
+const SIZES=[14,15,16,18,20,22];let sizeIdx=SIZES.indexOf(+pref.get("size"));if(sizeIdx<0)sizeIdx=2;
+const LETTERS=["A","B","C","D"];
+const SEC_PER_Q=90; /* 卷一甲部：40 題 60 分鐘 → 每題 1.5 分鐘 */
+
+/* ---------- 單元及課題 ---------- */
+const UNITS={
+  C:{zh:"必修 C　互聯網及其應用",en:"Compulsory C · The Internet and its Applications",topics:{
+    a:{zh:"C(a) 建網及互聯網基本知識",en:"C(a) Networking and Internet basics"},
+    b:{zh:"C(b) 互聯網服務及應用",en:"C(b) Internet services and applications"},
+    c:{zh:"C(c) 初級網頁創作",en:"C(c) Elementary web authoring"},
+    d:{zh:"C(d) 網上威脅及保安",en:"C(d) Threats and security on the Internet"}}}
+};
+const SETS={all3:[[1,2],[1,3],[2,3],[1,2,3]],pick2of3:[[1],[2],[1,3],[2,3]],"2of4":[[1,3],[1,4],[2,3],[2,4]]};
+function ansOf(q){if(!q.fmt)return q.ans;const t=q.truth.join();return SETS[q.fmt].findIndex(s=>s.join()===t)}
+QB.forEach(q=>{q._ans=ansOf(q);if(!(q._ans>=0&&q._ans<4))console.error("題目答案設定錯誤：",q.id)});
+const QMAP=Object.fromEntries(QB.map(q=>[q.id,q]));
+
+/* ---------- 數據儲存：示範模式 ---------- */
+const LocalStore={
+  mode:"demo",
+  _all(){try{return JSON.parse(pref.get("attempts")||"[]")}catch(e){return[]}},
+  async init(){return{uid:"demo",email:"demo@school.edu.hk",name:"Demo",teacher:true}},
+  async signIn(){return this.init()},
+  async signOut(){},
+  async getProfile(){try{return JSON.parse(pref.get("profile")||"null")}catch(e){return null}},
+  async setProfile(u,p){pref.set("profile",JSON.stringify(p))},
+  async addAttempts(u,list){const a=this._all();a.push(...list);pref.set("attempts",JSON.stringify(a))},
+  async myAttempts(){return this._all()},
+  async allAttempts(){return this._all()},
+  async allUsers(){const p=await this.getProfile();return p?[{uid:"demo",email:"demo@school.edu.hk",...p}]:[]}
+};
+
+/* ---------- 數據儲存：Apps Script 模式（伺服器端函數見 Code.gs） ---------- */
+const gsr=(fn,...args)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(rej)[fn](...args));
+const GasStore={
+  mode:"gas",
+  async init(){const u=await gsr("apiWhoAmI");return u&&u.email?u:null},
+  async signIn(){return this.init()},
+  async signOut(){},
+  getProfile(){return gsr("apiGetProfile")},
+  setProfile(u,p){return gsr("apiSetProfile",p)},
+  addAttempts(u,list){return gsr("apiAddAttempts",list)},
+  myAttempts(){return gsr("apiMyAttempts")},
+  allAttempts(){return gsr("apiAllAttempts")},
+  allUsers(){return gsr("apiAllUsers")}
+};
+
+/* ---------- 狀態 ---------- */
+let S=null,USER=null,PROFILE=null,MINE=[],LANG=pref.get("lang")==="en"?"en":"zh",TAB=pref.get("tab")||"practice";
+let bootError="",loginError="";
+const sess={practice:null,test:null};   /* 進行中的練習及測驗 */
+let teacherData=null;
+let timerId=null;
+
+/* ---------- 小工具 ---------- */
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const pct=(a,b)=>b?Math.round(a*100/b)+"%":"—";
+const fmtTime=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")};
+function latestByQ(list){const m={};list.slice().sort((x,y)=>x.ts-y.ts).forEach(a=>{m[a.qid]=a});return m}
+function countByQ(list){const m={};list.forEach(a=>{m[a.qid]=(m[a.qid]||0)+1});return m}
+
+function start(){
+const zh=LANG==="zh",L=(a,b)=>zh?a:b;
+const T=o=>o[LANG]||o.zh;
+const topicName=(u,t)=>T(UNITS[u].topics[t]);
+pref.set("lang",LANG);
+document.documentElement.lang=zh?"zh-Hant-HK":"en";
+document.title=L("ICT MC 練習平台","ICT MC Practice Platform");
+
+/* ----- 題目顯示 ----- */
+function optText(q,k){
+  if(!q.fmt)return q[LANG].opts[k][0];
+  const s=SETS[q.fmt][k],n=s.map(x=>"("+x+")");
+  if(q.fmt==="all3"&&s.length===3)return zh?"(1)、(2) 和 (3)":"(1), (2) and (3)";
+  if(s.length===1)return zh?"只有 "+n[0]:n[0]+" only";
+  return zh?"只有 "+n.join(" 和 "):n.join(" and ")+" only";
+}
+function optWhy(q,k){
+  if(!q.fmt)return q[LANG].opts[k][1];
+  if(k===q._ans)return L("正確。","Correct.");
+  const s=SETS[q.fmt][k],t=q.truth;
+  const wrongIn=s.filter(x=>!t.includes(x)).map(x=>"("+x+")"),miss=t.filter(x=>!s.includes(x)).map(x=>"("+x+")");
+  const parts=[];
+  if(wrongIn.length)parts.push(L("包含錯誤的陳述 "+wrongIn.join("、"),"Includes the incorrect statement"+(wrongIn.length>1?"s ":" ")+wrongIn.join(", ")));
+  if(miss.length)parts.push(L("漏選了正確的陳述 "+miss.join("、"),"Misses the correct statement"+(miss.length>1?"s ":" ")+miss.join(", ")));
+  return parts.join(L("；","; "))+L("。",".");
+}
+function codeBlock(q){
+  const c=(!zh&&q.codeEn)?q.codeEn:q.code;if(!c)return"";
+  return`<pre class="code qcode">${c.split("\n").map((l,k)=>`<span class="ln" data-n="${k+1}">${esc(l)||" "}</span>`).join("")}</pre>`;
+}
+/* state: {chosen, reveal, mode:"practice"|"test"} */
+function qHTML(q,no,st){
+  const d=q[LANG],reveal=st.reveal;
+  const meta=`<div class="qmeta"><span class="qno">${no}</span><span class="small muted">${esc(topicName(q.unit,q.topic))}</span></div>`;
+  const items=q.fmt?`<ol class="stmts">${d.items.map((t,i)=>`<li><span class="mono">(${i+1})</span><span>${t}</span></li>`).join("")}</ol>`:"";
+  const opts=[0,1,2,3].map(k=>{
+    let cls="opt";
+    if(reveal){if(k===q._ans)cls+=" right";else if(k===st.chosen)cls+=" wrong"}
+    else if(k===st.chosen)cls+=" sel";
+    const why=reveal?`<span class="why">${optWhy(q,k)}</span>`:"";
+    return`<button type="button" class="${cls}" data-k="${k}" ${reveal?"disabled":""} aria-pressed="${k===st.chosen}"><span class="lt">${LETTERS[k]}</span><span>${optText(q,k)}</span>${why}</button>`;
+  }).join("");
+  let after="";
+  if(reveal){
+    const ok=st.chosen===q._ans;
+    after=`<div class="fb ${st.preview?"":ok?"ok":"no"}" ${st.preview?'style="background:var(--sunk)"':""}><h4>${st.preview?L("正確答案是 ","The answer is ")+LETTERS[q._ans]+L("。","."):st.chosen==null?L("未有作答。正確答案是 ","Not answered. The answer is ")+LETTERS[q._ans]+L("。","."):ok?L("答對了！","Correct!"):L("答錯了。正確答案是 ","Not quite. The answer is ")+LETTERS[q._ans]+L("。",".")}</h4>
+      ${q.fmt?`<ul class="whylist">${d.itemWhy.map((w,i)=>`<li><span class="mono">(${i+1})</span> ${w}</li>`).join("")}</ul>`:""}
+      ${q.src?`<span class="cite">${L("改編自","Adapted from")} ${esc(q.src)}</span>`:""}</div>`;
+  }
+  return`<div class="mcq" data-q="${q.id}">${meta}<div class="stem">${d.stem}</div>${codeBlock(q)}${items}<div class="opts">${opts}</div>${after}</div>`;
+}
+
+/* ----- 頁面骨架 ----- */
+const demo=S&&S.mode==="demo";
+const userBox=USER?`<span class="who" title="${esc(USER.email)}">${esc(USER.email)}${PROFILE&&PROFILE.cls?" · "+esc(PROFILE.cls)+(PROFILE.no?" ("+esc(PROFILE.no)+")":""):""}</span>`:"";
+const header=`<header class="top">
+  <div class="top-row">
+    <div><div class="eyebrow">${L("HKDSE ICT · 卷一甲部 多項選擇題","HKDSE ICT · PAPER 1A MULTIPLE-CHOICE")}</div><h1>${L("MC 練習平台","MC Practice Platform")}</h1></div>
+    <div class="top-tools">${userBox}
+      <button type="button" class="lang-btn" id="langBtn" lang="${zh?"en":"zh-Hant"}">${zh?"⇄ English":"⇄ 中文"}</button>
+      <div class="size-ctl"><span>${L("字體","Text size")}</span><button type="button" id="fontDown" aria-label="${L("縮小字體","Smaller text")}">A−</button><button type="button" id="fontUp" aria-label="${L("放大字體","Larger text")}">A+</button></div>
+    </div>
+  </div>
+  ${demo?`<p class="note warn small">${L("示範模式：這是直接開啟的網頁，不用登入，作答紀錄只存於這個瀏覽器。正式使用請按 README 部署為 Google Apps Script 網頁應用程式。","Demo mode: this page was opened directly, so no sign-in is needed and records are kept only in this browser. For real use, deploy it as a Google Apps Script web app (see the README).")}</p>`:""}
+</header>`;
+const footer=`<footer>
+  <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question.")}</p>
+  <p>${L("題庫","Question bank")}: ${QB.length} ${L("題","questions")} · ${Object.keys(UNITS).map(u=>T(UNITS[u])).join(" / ")}</p>
+</footer>`;
+
+function frame(inner){
+  $("#app").innerHTML=header+inner+footer;
+  $("#langBtn").onclick=()=>{LANG=zh?"en":"zh";start()};
+  $("#fontDown").onclick=()=>{sizeIdx=Math.max(0,sizeIdx-1);applySize()};
+  $("#fontUp").onclick=()=>{sizeIdx=Math.min(SIZES.length-1,sizeIdx+1);applySize()};
+  applySize();
+}
+function applySize(){document.documentElement.style.fontSize=SIZES[sizeIdx]+"px";pref.set("size",SIZES[sizeIdx])}
+
+/* ----- 錯誤／登入／個人資料 ----- */
+if(bootError){frame(`<main><div class="card"><p class="verdict no">${L("平台未能啟動","The platform could not start")}<small>${esc(bootError)}</small></p><p class="small">${L("請檢查 Code.gs 的設定（學校網域、教師電郵）及網絡連線，然後重新載入。","Check the settings in Code.gs (school domain, teacher emails) and the network connection, then reload.")}</p></div></main>`);return}
+if(!USER){
+  frame(`<main><section class="tab"><div class="bench-head"><div class="tag">${L("未能登入","NOT SIGNED IN")}</div><h2>${L("請以學校 Google 帳戶開啟","Please open with your school Google account")}</h2>
+    <p class="goal">${L("平台只接受學校網域的 Google 帳戶。請先在瀏覽器登入學校帳戶（如同時登入了多個帳戶，請先登出其他帳戶），然後重新開啟平台的連結。","Only school Google accounts are accepted. Sign in to your school account in the browser (if you are signed in to several accounts, sign out of the others first), then open the platform link again.")}</p></div>
+    <div class="card"><div class="row"><button class="btn primary" id="reloadBtn">${L("重新載入","Reload")}</button></div></div></section></main>`);
+  $("#reloadBtn").onclick=()=>{try{window.top.location.reload()}catch(e){location.reload()}};
+  return;
+}
+if(!PROFILE){
+  frame(`<main><section class="tab"><div class="bench-head"><div class="tag">${L("首次使用","FIRST TIME")}</div><h2>${L("填寫班別及學號","Enter your class and class number")}</h2>
+    <p class="goal">${L("老師會按班別查看結果。以後可以在「我的進度」修改。","Your teacher views results by class. You can change this later under My progress.")}</p></div>
+    <div class="card"><form id="profForm" class="formgrid">
+      <label>${L("班別（例：4A）","Class (e.g. 4A)")}<input name="cls" required maxlength="6" autocomplete="off"></label>
+      <label>${L("學號","Class number")}<input name="no" required maxlength="3" inputmode="numeric" autocomplete="off"></label>
+      <div><button class="btn primary">${L("開始使用","Start")}</button></div></form><p id="profMsg" class="small"></p></div></section></main>`);
+  $("#profForm").onsubmit=async e=>{
+    e.preventDefault();const f=new FormData(e.target);
+    const p={cls:String(f.get("cls")).trim().toUpperCase(),no:String(f.get("no")).trim()};
+    try{await S.setProfile(USER,p);PROFILE=p;start()}catch(err){$("#profMsg").innerHTML=`<span style="color:var(--bad)">${L("未能儲存：","Could not save: ")}${esc(err.code||err.message)}</span>`}
+  };
+  return;
+}
+
+/* ----- 主介面 ----- */
+const TABS=[["practice",L("練習","Practice")],["test",L("測驗","Test")],["wrong",L("錯題本","Mistakes")],["progress",L("我的進度","My progress")]];
+if(USER.teacher)TABS.push(["teacher",L("教師統計","Teacher view")]);
+if(!TABS.some(t=>t[0]===TAB))TAB="practice";
+frame(`<nav class="tabs" role="tablist" aria-label="${L("功能","Sections")}">${TABS.map((t,i)=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===TAB}"><span class="n">${i+1}</span>${t[1]}</button>`).join("")}</nav>
+<main>${TABS.map(t=>`<section class="tab" id="tab-${t[0]}" role="tabpanel" ${t[0]===TAB?"":"hidden"}></section>`).join("")}</main>`);
+$$("nav.tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab,true)));
+if(!window.__mcpScroll){window.__mcpScroll=true;addEventListener("scroll",()=>onScroll(),{passive:true})}
+function onScroll(){const nav=$("nav.tabs"),top=$("header.top");if(nav&&top)nav.classList.toggle("stuck",scrollY>top.offsetHeight+8)}
+function showTab(name,scroll){
+  TAB=name;pref.set("tab",name);
+  $$("nav.tabs button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.tab===name)));
+  $$("section.tab").forEach(s=>s.hidden=s.id!=="tab-"+name);
+  RENDER[name]();
+  if(scroll)window.scrollTo({top:0});
+}
+
+/* 記錄作答 */
+function record(list){
+  const base={uid:USER.uid,email:USER.email,cls:PROFILE.cls||"",no:PROFILE.no||""};
+  const rows=list.map(a=>({...base,...a}));
+  MINE.push(...rows);
+  return S.addAttempts(USER,rows).catch(e=>{console.error(e);toast(L("未能儲存作答紀錄：","Could not save your answers: ")+(e.code||e.message))});
+}
+function toast(msg){const d=document.createElement("div");d.className="toast";d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),5000)}
+function attemptRow(q,choice,mode,extra){return{qid:q.id,unit:q.unit,topic:q.topic,choice:choice==null?-1:choice,correct:choice===q._ans,mode,ts:Date.now(),...(extra||{})}}
+
+/* 課題及難度選擇 */
+function topicPicker(id,saved){
+  const sel=saved||Object.keys(UNITS.C.topics);
+  return`<fieldset class="pick"><legend>${L("課題","Topics")}</legend><div class="row">${Object.keys(UNITS).map(u=>Object.keys(UNITS[u].topics).map(t=>`<label class="check"><input type="checkbox" name="${id}-topic" value="${u}:${t}" ${sel.includes(t)||sel.includes(u+":"+t)?"checked":""}> ${esc(topicName(u,t))}</label>`).join("")).join("")}</div></fieldset>`;
+}
+const pickedTopics=id=>$$(`input[name="${id}-topic"]:checked`).map(i=>i.value);
+const inTopics=(q,list)=>list.includes(q.unit+":"+q.topic);
+
+/* ========== 1 練習 ========== */
+function renderPractice(){
+  const host=$("#tab-practice");
+  const ps=sess.practice;
+  if(ps&&!ps.done){drawPracticeQ(host);return}
+  if(ps&&ps.done){drawPracticeEnd(host);return}
+  const savedT=JSON.parse(pref.get("pTopics")||"null"),savedN=pref.get("pNum")||"10";
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習模式","PRACTICE")}</div><h2>${L("揀課題，逐題作答","Choose topics and answer one by one")}</h2>
+    <p class="goal">${L("選好答案後按「確定」，便會顯示答案及每個選項對或錯的原因。未做過的題目會優先出現。","Choose an answer and press Confirm to see the answer and why each option is right or wrong. Questions you have not done come first.")}</p></div>
+  <div class="card">${topicPicker("p",savedT)}
+    <fieldset class="pick"><legend>${L("題數","Number of questions")}</legend><div class="row">${["5","10","20"].map(n=>`<label class="check"><input type="radio" name="p-num" value="${n}" ${n===savedN?"checked":""}> ${n}</label>`).join("")}</div></fieldset>
+    <div class="row"><button class="btn primary" id="pStart">${L("開始練習","Start practice")}</button><span class="small muted" id="pAvail"></span></div></div>`;
+  const avail=()=>{const t=pickedTopics("p");return QB.filter(q=>inTopics(q,t))};
+  const upd=()=>{$("#pAvail").textContent=L("符合條件的題目："+avail().length+" 題","Matching questions: "+avail().length)};
+  host.querySelectorAll("input").forEach(i=>i.addEventListener("change",upd));upd();
+  $("#pStart").onclick=()=>{
+    const pool=avail();if(!pool.length){$("#pAvail").innerHTML=`<span style="color:var(--bad)">${L("請最少揀一個課題。","Choose at least one topic.")}</span>`;return}
+    pref.set("pTopics",JSON.stringify(pickedTopics("p")));pref.set("pNum",$('input[name="p-num"]:checked').value);
+    const n=+$('input[name="p-num"]:checked').value,cnt=countByQ(MINE);
+    const order=shuffle(pool).sort((x,y)=>(cnt[x.id]||0)-(cnt[y.id]||0)).slice(0,n);
+    startPractice(order.map(q=>q.id));
+  };
+}
+function startPractice(ids){sess.practice={ids,i:0,chosen:null,pick:null,score:0,results:[],done:false};showTab("practice",true)}
+function drawPracticeQ(host){
+  const ps=sess.practice,q=QMAP[ps.ids[ps.i]],revealed=ps.chosen!=null;
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習模式","PRACTICE")}</div></div>
+  <div class="card"><div class="row" style="justify-content:space-between"><span class="small muted">${L("第 "+(ps.i+1)+" / "+ps.ids.length+" 題","Question "+(ps.i+1)+" of "+ps.ids.length)}</span><span class="score">${L("答對","Correct")} ${ps.score} / ${ps.results.length}</span></div>
+    <div class="bar"><i style="width:${ps.results.length*100/ps.ids.length}%"></i></div>
+    ${qHTML(q,"Q"+(ps.i+1),{chosen:revealed?ps.chosen:ps.pick,reveal:revealed})}
+    <div class="row">${revealed?"":`<button class="btn primary" id="pConfirm" ${ps.pick==null?"disabled":""}>${L("確定","Confirm")}</button>`}${revealed?`<button class="btn primary" id="pNext">${ps.i+1<ps.ids.length?L("下一題","Next question"):L("看結果","See results")}</button>`:""}<button class="btn" id="pQuit">${L("結束練習","End practice")}</button></div></div>`;
+  if(!revealed){
+    const cf=$("#pConfirm");
+    host.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+      ps.pick=+b.dataset.k;
+      host.querySelectorAll(".opt").forEach(o=>{const on=+o.dataset.k===ps.pick;o.classList.toggle("sel",on);o.setAttribute("aria-pressed",String(on))});
+      cf.disabled=false;
+    });
+    cf.onclick=()=>{
+      if(ps.pick==null)return;
+      const k=ps.pick;ps.chosen=k;ps.pick=null;const ok=k===q._ans;if(ok)ps.score++;ps.results.push({id:q.id,ok});
+      record([attemptRow(q,k,"practice")]);drawPracticeQ(host);
+      const fb=host.querySelector(".fb");if(fb)fb.scrollIntoView({block:"nearest",behavior:"smooth"});
+    };
+  }
+  const nx=$("#pNext");if(nx)nx.onclick=()=>{ps.i++;ps.chosen=null;if(ps.i>=ps.ids.length)ps.done=true;renderPractice();window.scrollTo({top:0})};
+  $("#pQuit").onclick=()=>{if(ps.results.length)ps.done=true;else sess.practice=null;renderPractice()};
+}
+function drawPracticeEnd(host){
+  const ps=sess.practice,wrong=ps.results.filter(r=>!r.ok).map(r=>r.id);
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習完成","PRACTICE DONE")}</div><h2>${L("答對 "+ps.score+" / "+ps.results.length+" 題","You got "+ps.score+" of "+ps.results.length+" right")}</h2></div>
+  <div class="card"><div class="tablewrap"><table><thead><tr><th>${L("題目","Question")}</th><th>${L("課題","Topic")}</th><th>${L("結果","Result")}</th></tr></thead><tbody>
+  ${ps.results.map((r,i)=>{const q=QMAP[r.id];return`<tr class="${r.ok?"pass":"fail"}"><td class="mono">Q${i+1}</td><td>${esc(topicName(q.unit,q.topic))}</td><td class="res">${r.ok?"✓":"✗"}</td></tr>`}).join("")}</tbody></table></div>
+  <div class="row">${wrong.length?`<button class="btn primary" id="pRedo">${L("重做答錯的 "+wrong.length+" 題","Redo the "+wrong.length+" wrong")}</button>`:""}<button class="btn" id="pNew">${L("新的練習","New practice")}</button></div></div>`;
+  const rd=$("#pRedo");if(rd)rd.onclick=()=>startPractice(shuffle(wrong));
+  $("#pNew").onclick=()=>{sess.practice=null;renderPractice()};
+}
+
+/* ========== 2 測驗 ========== */
+function pickTest(pool,n){
+  return shuffle(pool).slice(0,n).sort((x,y)=>x.id.localeCompare(y.id));
+}
+function renderTest(){
+  const host=$("#tab-test"),ts=sess.test;
+  if(ts&&!ts.done){drawTest(host);return}
+  if(ts&&ts.done){drawTestResult(host);return}
+  const savedT=JSON.parse(pref.get("tTopics")||"null"),savedN=pref.get("tNum")||"20";
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗模式","TEST")}</div><h2>${L("限時作答，交卷後才看答案","Timed test with answers after you submit")}</h2>
+    <p class="goal">${L("時限按公開試計算：每題 1.5 分鐘（40 題 60 分鐘）。題目從所選課題隨機抽出，時間到會自動交卷。","The time limit follows the public exam: 1.5 minutes per question (40 in 60 minutes). Questions are drawn at random from the chosen topics, and the test is submitted automatically when time is up.")}</p></div>
+  <div class="card">${topicPicker("t",savedT)}
+    <fieldset class="pick"><legend>${L("題數","Number of questions")}</legend><div class="row">${["10","20","40"].map(n=>`<label class="check"><input type="radio" name="t-num" value="${n}" ${n===savedN?"checked":""}> ${n}${L(" 題（"+fmtTime(n*SEC_PER_Q)+"）"," ("+fmtTime(n*SEC_PER_Q)+")")}</label>`).join("")}</div></fieldset>
+    <div class="row"><button class="btn primary" id="tStart">${L("開始測驗","Start test")}</button><span class="small muted" id="tAvail"></span></div></div>`;
+  const avail=()=>QB.filter(q=>inTopics(q,pickedTopics("t")));
+  const upd=()=>{const a=avail().length,n=+$('input[name="t-num"]:checked').value;$("#tAvail").textContent=L("可用題目："+a+" 題","Available: "+a)+(a<n?L("（題目不足，會出全部 "+a+" 題）"," (not enough; all "+a+" will be used)"):"")};
+  host.querySelectorAll("input").forEach(i=>i.addEventListener("change",upd));upd();
+  $("#tStart").onclick=()=>{
+    const pool=avail();if(!pool.length){$("#tAvail").innerHTML=`<span style="color:var(--bad)">${L("請最少揀一個課題。","Choose at least one topic.")}</span>`;return}
+    pref.set("tTopics",JSON.stringify(pickedTopics("t")));pref.set("tNum",$('input[name="t-num"]:checked').value);
+    const qs=pickTest(pool,+$('input[name="t-num"]:checked').value);
+    sess.test={id:"T"+Date.now(),ids:qs.map(q=>q.id),ans:{},end:Date.now()+qs.length*SEC_PER_Q*1000,done:false,confirm:false};
+    showTab("test",true);
+  };
+}
+function drawTest(host){
+  const ts=sess.test;
+  host.innerHTML=`<div class="testbar"><span class="timer" id="tTimer">${fmtTime((ts.end-Date.now())/1000)}</span><span class="small muted" id="tCount"></span><button class="btn primary" id="tSubmit">${L("交卷","Submit")}</button></div>
+  <div class="card"><div style="display:grid;gap:28px">${ts.ids.map((id,i)=>qHTML(QMAP[id],"Q"+(i+1),{chosen:ts.ans[id],reveal:false})).join("")}</div>
+  <div class="row"><button class="btn primary" id="tSubmit2">${L("交卷","Submit")}</button><span class="small" id="tMsg"></span></div></div>`;
+  const count=()=>{const n=Object.keys(ts.ans).length;$("#tCount").textContent=L("已答 "+n+" / "+ts.ids.length,"Answered "+n+" / "+ts.ids.length)};count();
+  host.querySelectorAll(".mcq").forEach(m=>{const id=m.dataset.q;m.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    ts.ans[id]=+b.dataset.k;ts.confirm=false;m.querySelectorAll(".opt").forEach(o=>{const on=+o.dataset.k===ts.ans[id];o.classList.toggle("sel",on);o.setAttribute("aria-pressed",String(on))});count();
+  })});
+  const submit=force=>{
+    const left=ts.ids.length-Object.keys(ts.ans).length;
+    if(left&&!force&&!ts.confirm){ts.confirm=true;$("#tMsg").innerHTML=`<span style="color:var(--warn)">${L("尚有 "+left+" 題未答。再按一次「交卷」確認。","You have "+left+" unanswered. Press Submit again to confirm.")}</span>`;$("#tMsg").scrollIntoView({block:"nearest"});return}
+    finishTest();
+  };
+  $("#tSubmit").onclick=()=>submit(false);$("#tSubmit2").onclick=()=>submit(false);
+  clearInterval(timerId);
+  timerId=setInterval(()=>{const s=(ts.end-Date.now())/1000,el=$("#tTimer");if(el){el.textContent=fmtTime(s);el.classList.toggle("low",s<60)}if(s<=0)finishTest()},500);
+}
+function finishTest(){
+  const ts=sess.test;if(!ts||ts.done)return;clearInterval(timerId);
+  ts.done=true;ts.finished=Date.now();
+  record(ts.ids.map(id=>attemptRow(QMAP[id],ts.ans[id]==null?null:ts.ans[id],"test",{testId:ts.id})));
+  if(TAB==="test")renderTest();
+}
+function drawTestResult(host){
+  const ts=sess.test,qs=ts.ids.map(id=>QMAP[id]);
+  const ok=qs.filter(q=>ts.ans[q.id]===q._ans).length;
+  const byTp=[...new Set(qs.map(q=>q.unit+":"+q.topic))].sort().map(k=>{const a=qs.filter(q=>q.unit+":"+q.topic===k);return[k,a.filter(q=>ts.ans[q.id]===q._ans).length,a.length]});
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗結果","TEST RESULT")}</div><h2>${L("得分 "+ok+" / "+qs.length,"Score "+ok+" / "+qs.length)}（${pct(ok,qs.length)}）</h2></div>
+  <div class="card"><div class="grid3">${byTp.map(([k,a,b])=>`<div class="stat"><div class="k">${esc(topicName(...k.split(":")))}</div><div class="v">${a} / ${b}</div></div>`).join("")}</div>
+    <div class="row"><button class="btn" id="tNew">${L("新的測驗","New test")}</button>${qs.some(q=>ts.ans[q.id]!==q._ans)?`<button class="btn primary" id="tRedo">${L("練習答錯的題目","Practise the wrong ones")}</button>`:""}</div></div>
+  <div class="card"><h3>${L("逐題檢討","Review")}</h3><div style="display:grid;gap:28px">${qs.map((q,i)=>qHTML(q,"Q"+(i+1),{chosen:ts.ans[q.id],reveal:true})).join("")}</div></div>`;
+  $("#tNew").onclick=()=>{sess.test=null;renderTest()};
+  const rd=$("#tRedo");if(rd)rd.onclick=()=>startPractice(qs.filter(q=>ts.ans[q.id]!==q._ans).map(q=>q.id));
+}
+
+/* ========== 3 錯題本 ========== */
+function renderWrong(){
+  const host=$("#tab-wrong"),last=latestByQ(MINE);
+  const wrong=Object.values(last).filter(a=>!a.correct&&QMAP[a.qid]).map(a=>QMAP[a.qid]);
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("錯題本","MISTAKES")}</div><h2>${L("最近一次答錯的題目","Questions you got wrong last time")}</h2>
+    <p class="goal">${L("重做時答對，題目便會移出錯題本。","A question leaves this list once you answer it correctly.")}</p></div>
+  <div class="card">${wrong.length?`<div class="row"><button class="btn primary" id="wAll">${L("重做全部 "+wrong.length+" 題","Redo all "+wrong.length)}</button></div>
+    <div class="tablewrap"><table><thead><tr><th>${L("課題","Topic")}</th><th>${L("題目","Question")}</th><th></th></tr></thead><tbody>
+    ${wrong.map(q=>`<tr><td class="small">${esc(topicName(q.unit,q.topic))}</td><td>${q[LANG].stem.replace(/<[^>]+>/g," ").slice(0,70)}…</td><td><button class="btn" data-redo="${q.id}">${L("重做","Redo")}</button></td></tr>`).join("")}</tbody></table></div>`
+    :`<p class="muted">${L("暫時沒有錯題。","No mistakes for now.")}</p>`}</div>`;
+  const all=$("#wAll");if(all)all.onclick=()=>startPractice(shuffle(wrong.map(q=>q.id)));
+  host.querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>startPractice([b.dataset.redo]));
+}
+
+/* ========== 4 我的進度 ========== */
+function renderProgress(){
+  const host=$("#tab-progress"),last=latestByQ(MINE);
+  const tot=MINE.length,ok=MINE.filter(a=>a.correct).length,done=Object.keys(last).filter(id=>QMAP[id]).length;
+  const tests={};MINE.filter(a=>a.testId).forEach(a=>{(tests[a.testId]=tests[a.testId]||{ts:a.ts,n:0,ok:0});tests[a.testId].n++;if(a.correct)tests[a.testId].ok++});
+  const rows=[];Object.keys(UNITS).forEach(u=>Object.keys(UNITS[u].topics).forEach(t=>rows.push([u,t])));
+  const cell=(u,t)=>{const a=MINE.filter(x=>x.unit===u&&x.topic===t),c=a.filter(x=>x.correct).length,bank=QB.filter(q=>q.unit===u&&q.topic===t),seen=bank.filter(q=>last[q.id]).length;
+    return`<td class="num">${a.length}</td><td class="num"><b>${pct(c,a.length)}</b></td><td class="num">${seen} / ${bank.length}</td>`};
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("我的進度","MY PROGRESS")}</div><h2>${L("各課題的答對率","Accuracy by topic")}</h2></div>
+  <div class="card"><div class="grid3">
+    <div class="stat"><div class="k">${L("作答次數","Answers")}</div><div class="v">${tot}</div></div>
+    <div class="stat"><div class="k">${L("整體答對率","Overall accuracy")}</div><div class="v">${pct(ok,tot)}</div></div>
+    <div class="stat"><div class="k">${L("做過的題目","Questions tried")}</div><div class="v">${done} / ${QB.length}</div></div></div>
+    <div class="tablewrap"><table><thead><tr><th>${L("課題","Topic")}</th><th>${L("作答次數","Answers")}</th><th>${L("答對率","Accuracy")}</th><th>${L("做過的題目","Questions tried")}</th></tr></thead><tbody>
+    ${rows.map(([u,t])=>`<tr><td>${esc(topicName(u,t))}</td>${cell(u,t)}</tr>`).join("")}</tbody></table></div></div>
+  <div class="card"><h3>${L("測驗紀錄","Test history")}</h3>${Object.keys(tests).length?`<div class="tablewrap"><table><thead><tr><th>${L("日期","Date")}</th><th>${L("得分","Score")}</th></tr></thead><tbody>
+    ${Object.values(tests).sort((a,b)=>b.ts-a.ts).map(x=>`<tr><td class="mono">${new Date(x.ts).toLocaleString(zh?"zh-HK":"en-GB")}</td><td class="mono">${x.ok} / ${x.n}（${pct(x.ok,x.n)}）</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">${L("未有測驗紀錄。","No tests yet.")}</p>`}</div>
+  <div class="card"><h3>${L("班別及學號","Class and class number")}</h3><form id="profEdit" class="formgrid">
+    <label>${L("班別","Class")}<input name="cls" value="${esc(PROFILE.cls||"")}" required maxlength="6"></label>
+    <label>${L("學號","Class number")}<input name="no" value="${esc(PROFILE.no||"")}" required maxlength="3" inputmode="numeric"></label>
+    <div><button class="btn">${L("儲存","Save")}</button></div></form><p class="small" id="profEditMsg"></p></div>`;
+  $("#profEdit").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const p={cls:String(f.get("cls")).trim().toUpperCase(),no:String(f.get("no")).trim()};
+    try{await S.setProfile(USER,p);PROFILE=p;$("#profEditMsg").textContent=L("已儲存。之後的作答會用新的班別及學號。","Saved. New answers will use this class and number.")}catch(err){$("#profEditMsg").textContent=L("未能儲存：","Could not save: ")+(err.code||err.message)}};
+}
+
+/* ========== 5 教師統計 ========== */
+function renderTeacher(){
+  const host=$("#tab-teacher");
+  if(!teacherData){
+    host.innerHTML=`<div class="bench-head"><div class="tag">${L("教師統計","TEACHER VIEW")}</div><h2>${L("全班作答分析","Class results")}</h2></div><div class="card"><p class="loading">${L("載入中……","Loading…")}</p></div>`;
+    Promise.all([S.allAttempts(),S.allUsers()]).then(([a,u])=>{teacherData={a,u};if(TAB==="teacher")renderTeacher()})
+      .catch(e=>{host.querySelector(".card").innerHTML=`<p class="verdict no">${L("未能讀取數據","Could not read the data")}<small>${esc(e.code||e.message)}${L("。請確認 Code.gs 的 TEACHER_EMAILS 已包括你的帳戶。",". Check that your email is in TEACHER_EMAILS in Code.gs.")}</small></p>`});
+    return;
+  }
+  const all=teacherData.a;
+  const classes=[...new Set(all.map(a=>a.cls).filter(Boolean))].sort();
+  const fc=pref.get("tcCls")||"",ft=pref.get("tcTopic")||"",fm=pref.get("tcMode")||"";
+  const A=all.filter(a=>(!fc||a.cls===fc)&&(!ft||(a.unit+":"+a.topic)===ft)&&(!fm||a.mode===fm));
+  const students={};A.forEach(a=>{const s=students[a.email]=students[a.email]||{email:a.email,cls:a.cls,no:a.no,n:0,ok:0,top:{}};s.n++;if(a.correct)s.ok++;const k=a.unit+":"+a.topic;s.top[k]=s.top[k]||[0,0];s.top[k][1]++;if(a.correct)s.top[k][0]++});
+  const perQ={};A.forEach(a=>{const p=perQ[a.qid]=perQ[a.qid]||{n:0,ok:0,c:[0,0,0,0],blank:0};p.n++;if(a.correct)p.ok++;if(a.choice>=0)p.c[a.choice]++;else p.blank++});
+  const qrows=Object.keys(perQ).filter(id=>QMAP[id]).map(id=>({q:QMAP[id],...perQ[id]})).sort((x,y)=>x.ok/x.n-y.ok/y.n);
+  const ok=A.filter(a=>a.correct).length;
+  const opt=(v,t,cur)=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(t)}</option>`;
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("教師統計","TEACHER VIEW")}</div><h2>${L("全班作答分析","Class results")}</h2>
+    <p class="goal">${L("題目按答對率由低至高排列。按「查看」可看題目及各選項的解釋。","Questions are sorted from lowest to highest accuracy. Press View to see the question and option explanations.")}</p></div>
+  <div class="card"><div class="row filters">
+    <label>${L("班別","Class")} <select id="fCls">${opt("",L("全部","All"),fc)}${classes.map(c=>opt(c,c,fc)).join("")}</select></label>
+    <label>${L("課題","Topic")} <select id="fTopic">${opt("",L("全部","All"),ft)}${Object.keys(UNITS).map(u=>Object.keys(UNITS[u].topics).map(t=>opt(u+":"+t,topicName(u,t),ft)).join("")).join("")}</select></label>
+    <label>${L("模式","Mode")} <select id="fMode">${opt("",L("全部","All"),fm)}${opt("practice",L("練習","Practice"),fm)}${opt("test",L("測驗","Test"),fm)}</select></label>
+    <button class="btn" id="tcReload">${L("重新載入","Reload")}</button><button class="btn" id="tcCsv">${L("匯出 CSV","Export CSV")}</button></div>
+    <div class="grid3"><div class="stat"><div class="k">${L("學生人數","Students")}</div><div class="v">${Object.keys(students).length}</div></div>
+      <div class="stat"><div class="k">${L("作答次數","Answers")}</div><div class="v">${A.length}</div></div>
+      <div class="stat"><div class="k">${L("整體答對率","Overall accuracy")}</div><div class="v">${pct(ok,A.length)}</div></div></div></div>
+  <div class="card"><h3>${L("題目分析","Question analysis")}</h3>${qrows.length?`<div class="tablewrap"><table><thead><tr><th>${L("題號","ID")}</th><th>${L("課題","Topic")}</th><th>${L("作答","Answers")}</th><th>${L("答對率","Accuracy")}</th><th>${L("各選項比例","Option split")}</th><th></th></tr></thead><tbody>
+    ${qrows.map(r=>{const maxWrong=[0,1,2,3].filter(k=>k!==r.q._ans).sort((x,y)=>r.c[y]-r.c[x])[0];
+      return`<tr><td class="mono">${r.q.id}</td><td class="small">${esc(topicName(r.q.unit,r.q.topic))}</td><td class="num">${r.n}</td><td class="num"><b>${pct(r.ok,r.n)}</b></td>
+      <td><div class="dist">${[0,1,2,3].map(k=>`<span class="${k===r.q._ans?"c":k===maxWrong&&r.c[k]?"w":""}">${LETTERS[k]} ${pct(r.c[k],r.n)}</span>`).join("")}${r.blank?`<span>${L("未答","Blank")} ${pct(r.blank,r.n)}</span>`:""}</div></td>
+      <td><button class="btn" data-view="${r.q.id}">${L("查看","View")}</button></td></tr><tr class="qprev" id="prev-${r.q.id}" hidden><td colspan="6"></td></tr>`}).join("")}</tbody></table></div>
+      <p class="small muted">${L("綠色為正確答案；紅色為最多人選的錯誤選項。","Green is the correct answer; red is the most chosen wrong option.")}</p>`:`<p class="muted">${L("未有作答紀錄。","No answers yet.")}</p>`}</div>
+  <div class="card"><h3>${L("學生表現","Students")}</h3>${Object.keys(students).length?`<div class="tablewrap"><table><thead><tr><th>${L("班別","Class")}</th><th>${L("學號","No.")}</th><th>${L("電郵","Email")}</th><th>${L("作答","Answers")}</th><th>${L("答對率","Accuracy")}</th><th>${L("最弱課題","Weakest topic")}</th></tr></thead><tbody>
+    ${Object.values(students).sort((a,b)=>(a.cls+String(a.no).padStart(3,"0")).localeCompare(b.cls+String(b.no).padStart(3,"0"))).map(s=>{
+      const w=Object.entries(s.top).filter(([,v])=>v[1]>=3).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1])[0];
+      return`<tr><td>${esc(s.cls)}</td><td class="num">${esc(s.no)}</td><td class="small">${esc(s.email)}</td><td class="num">${s.n}</td><td class="num">${pct(s.ok,s.n)}</td><td class="small">${w?esc(topicName(...w[0].split(":")))+"（"+pct(w[1][0],w[1][1])+"）":"—"}</td></tr>`}).join("")}</tbody></table></div>
+      <p class="small muted">${L("最弱課題只計算作答 3 次或以上的課題。","Weakest topic only counts topics with 3 or more answers.")}</p>`:`<p class="muted">${L("未有作答紀錄。","No answers yet.")}</p>`}</div>`;
+  $("#fCls").onchange=e=>{pref.set("tcCls",e.target.value);renderTeacher()};
+  $("#fTopic").onchange=e=>{pref.set("tcTopic",e.target.value);renderTeacher()};
+  $("#fMode").onchange=e=>{pref.set("tcMode",e.target.value);renderTeacher()};
+  $("#tcReload").onclick=()=>{teacherData=null;renderTeacher()};
+  $("#tcCsv").onclick=()=>{
+    const head=["time","class","no","email","qid","topic","mode","choice","correct","testId"];
+    const lines=[head.join(",")].concat(A.map(a=>[new Date(a.ts).toISOString(),a.cls,a.no,a.email,a.qid,a.unit+"("+a.topic+")",a.mode,a.choice>=0?LETTERS[a.choice]:"",a.correct?1:0,a.testId||""].map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")));
+    const blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ict-mc-results.csv";document.body.appendChild(a);a.click();a.remove();
+  };
+  host.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.view,row=$("#prev-"+id);row.hidden=!row.hidden;
+    if(!row.hidden&&!row.firstElementChild.innerHTML)row.firstElementChild.innerHTML=qHTML(QMAP[id],id,{chosen:null,reveal:true,preview:true});
+  });
+}
+
+const RENDER={practice:renderPractice,test:renderTest,wrong:renderWrong,progress:renderProgress,teacher:renderTeacher};
+showTab(TAB,false);
+}
+
+async function afterLogin(){
+  try{PROFILE=await S.getProfile(USER);MINE=await S.myAttempts(USER)}
+  catch(e){bootError=(e.code||e.message)+"";}
+  start();
+}
+
+async function boot(){
+  try{
+    S=(window.google&&google.script&&google.script.run)?GasStore:LocalStore;
+    USER=await S.init();
+    if(USER){await afterLogin();return}
+  }catch(e){console.error(e);bootError=String(e&&(e.code||e.message)||e)}
+  start();
+}
+boot();
+})();
+
+</script>
+</body>
+</html>
