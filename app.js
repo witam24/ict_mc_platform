@@ -21,7 +21,12 @@ const UNITS={
     a:{zh:"C(a) 建網及互聯網基本知識",en:"C(a) Networking and Internet basics"},
     b:{zh:"C(b) 互聯網服務及應用",en:"C(b) Internet services and applications"},
     c:{zh:"C(c) 初級網頁創作",en:"C(c) Elementary web authoring"},
-    d:{zh:"C(d) 網上威脅及保安",en:"C(d) Threats and security on the Internet"}}}
+    d:{zh:"C(d) 網上威脅及保安",en:"C(d) Threats and security on the Internet"}}},
+  D:{zh:"必修 D　計算思維與程式編寫",en:"Compulsory D · Computational Thinking and Programming",topics:{
+    a:{zh:"D(a) 問題建構和分析",en:"D(a) Problem formulation and analysis"},
+    b:{zh:"D(b) 算法設計",en:"D(b) Algorithm design"},
+    c:{zh:"D(c) 程式開發",en:"D(c) Program development"},
+    d:{zh:"D(d) 程式測試及除錯",en:"D(d) Program testing and debugging"}}}
 };
 const SETS={all3:[[1,2],[1,3],[2,3],[1,2,3]],pick2of3:[[1],[2],[1,3],[2,3]],"2of4":[[1,3],[1,4],[2,3],[2,4]]};
 function ansOf(q){if(!q.fmt)return q.ans;const t=q.truth.join();return SETS[q.fmt].findIndex(s=>s.join()===t)}
