@@ -752,6 +752,212 @@ C('d', '', 'all3', [2, 3],
    ('存取列表時索引超出範圍', 'Using a list index that is out of range', '是。', 'Yes.'),
    ('除以零', 'Dividing by zero', '是。', 'Yes.')])
 
+# ======================= 較深題目（參考校內試卷題型，數值及算法已更改） =======================
+def _out(code, inputs=()):
+    return run_py(code, inputs)[0]
+
+def _opts_eval(q, f):
+    """f(option_index) -> bool：該選項是否正確；必須只有正確答案為 True"""
+    return [f(i) for i in range(4)] == [i == q['ans'] for i in range(4)]
+
+def _truth(q, res):
+    return [i + 1 for i, v in enumerate(res) if v] == q['truth']
+
+Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('1 6'), k('1 6'), 'c 只在找到較小的數時才加 1，不是每個元素都加。', 'c only goes up when a smaller number is found, not for every element.'),
+   (k('1 2'), k('1 2'), OK + 'm 由 6 開始，只在遇到 3 和 1 時更新，所以 c = 2。', OKE + 'm starts at 6 and is updated only at 3 and 1, so c = 2.'),
+   (k('3 1'), k('3 1'), '1 比 3 小，m 會再更新為 1。', '1 is smaller than 3, so m is updated again to 1.'),
+   (k('1 3'), k('1 3'), 'c 由 0 開始，第一個元素 6 不會令 c 加 1。', 'c starts at 0, and the first element 6 does not add 1 to c.')], 1,
+  code='A = [6, 8, 3, 5, 1, 4]\nm = A[0]\nc = 0\nfor x in A:\n    if x < m:\n        m = x\n        c = c + 1\nprint(m, c)', run=([], '1 2'))
+
+C('b', '', 'all3', [1, 3],
+  'X 和 Y 是布爾變量。下列哪些布爾算式與 <code>NOT (NOT X OR Y)</code> 對任何 X 和 Y 的值都得出相同的結果？',
+  'X and Y are Boolean variables. Which of the following always give the same result as <code>NOT (NOT X OR Y)</code>?',
+  [('X AND NOT Y', 'X AND NOT Y', '相同：根據德摩根定律，NOT (NOT X OR Y) = X AND NOT Y。', "Same: by De Morgan's law, NOT (NOT X OR Y) = X AND NOT Y."),
+   ('NOT X AND Y', 'NOT X AND Y', '不同：例如 X = TRUE、Y = FALSE 時，原算式是 TRUE，這個算式是 FALSE。', 'Different: when X = TRUE and Y = FALSE, the original is TRUE but this is FALSE.'),
+   ('X AND (NOT X OR NOT Y)', 'X AND (NOT X OR NOT Y)', '相同：X 是 TRUE 時，NOT X 是 FALSE，結果等於 NOT Y；X 是 FALSE 時兩者都是 FALSE。', 'Same: when X is TRUE, NOT X is FALSE, so the result is NOT Y; when X is FALSE both are FALSE.')],
+  run=(lambda q: _truth(q, [all(eval(e, {'X': X, 'Y': Y}) == (not ((not X) or Y)) for X in (True, False) for Y in (True, False))
+                             for e in ['X and not Y', '(not X) and Y', 'X and ((not X) or (not Y))']]), None))
+
+C('c', '', '2of4', [1, 3],
+  '考慮以下程式。輸入下列哪些數據，程式會輸出「獎」？',
+  'Consider the program below. Which of the following inputs make it print "Prize"?',
+  [('score = 95，late = "Y"', 'score = 95, late = "Y"', '會：score >= 90 已成立。and 先於 or 計算，條件即 score >= 90 or (score >= 70 and late == "N")。', 'Yes: score >= 90 is true. and is worked out before or, so the condition is score >= 90 or (score >= 70 and late == "N").'),
+   ('score = 75，late = "Y"', 'score = 75, late = "Y"', '不會：score >= 90 不成立，而 late == "N" 亦不成立。', 'No: score >= 90 is false, and late == "N" is false too.'),
+   ('score = 75，late = "N"', 'score = 75, late = "N"', '會：score >= 70 及 late == "N" 都成立。', 'Yes: both score >= 70 and late == "N" are true.'),
+   ('score = 60，late = "N"', 'score = 60, late = "N"', '不會：score >= 70 不成立。', 'No: score >= 70 is false.')],
+  code='score = int(input())\nlate = input()\nif score >= 90 or score >= 70 and late == "N":\n    print("獎 / Prize")\nelse:\n    print("沒有 / None")',
+  run=(lambda q: _truth(q, [_out(q['code'], i).startswith('獎') for i in (['95', 'Y'], ['75', 'Y'], ['75', 'N'], ['60', 'N'])]), None))
+
+NEST = 'if a > 0:\n    print("P")\nelse:\n    if b > 0:\n        print("P")\n    else:\n        print("Q")'
+NEST_OPTS = ['if a > 0 and b > 0:\n    print("P")\nelse:\n    print("Q")',
+             'if a > 0 or b > 0:\n    print("P")\nelse:\n    print("Q")',
+             'if not (a > 0) and b > 0:\n    print("P")\nelse:\n    print("Q")',
+             'if b > 0:\n    print("P")\nelse:\n    print("Q")']
+Q('b', '', '下列哪段程式碼對任何 a 和 b 的值，都與以下程式段有相同的輸出？',
+  'Which code gives the same output as the code below for any values of a and b?',
+  [(kb(NEST_OPTS[0]), kb(NEST_OPTS[0]), '例如 a = 1、b = −1 時，原程式輸出 P，這段卻輸出 Q。', 'E.g. when a = 1 and b = −1, the original prints P but this prints Q.'),
+   (kb(NEST_OPTS[1]), kb(NEST_OPTS[1]), OK + '只要 a > 0 或 b > 0 其中一個成立，原程式便輸出 P；兩個都不成立才輸出 Q。', OKE + 'The original prints P when either a > 0 or b > 0 is true, and Q only when both are false.'),
+   (kb(NEST_OPTS[2]), kb(NEST_OPTS[2]), 'a > 0 時原程式輸出 P，這段的條件卻不成立，輸出 Q。', 'When a > 0 the original prints P, but this condition is false and it prints Q.'),
+   (kb(NEST_OPTS[3]), kb(NEST_OPTS[3]), 'a = 1、b = −1 時，原程式輸出 P，這段卻輸出 Q。', 'When a = 1 and b = −1, the original prints P but this prints Q.')], 1,
+  code=NEST,
+  run=(lambda q: _opts_eval(q, lambda i: all(run_py(f'a={a}\nb={b}\n' + NEST_OPTS[i])[0] == run_py(f'a={a}\nb={b}\n' + NEST)[0] for a in (-1, 0, 1) for b in (-1, 0, 1))), None))
+
+ELIF = 's = 0\nfor t in [120, 450, 800, 60]:\n    if t >= 100:\n        r = 1\n    elif t >= 400:\n        r = 2\n    elif t >= 700:\n        r = 3\n    else:\n        r = 0\n    s = s + r\nprint(s)'
+C('d', '', 'all3', [1, 2, 3],
+  '考慮以下程式。下列哪些描述正確？', 'Consider the program below. Which of the following are correct?',
+  [('程式的輸出是 3', 'The output is 3', '正確：120、450、800 都先符合 t >= 100，r 都是 1；60 的 r 是 0。', 'Correct: 120, 450 and 800 all meet t >= 100 first, so r is 1; for 60, r is 0.'),
+   ('無論列表中有甚麼數，r 都不會是 2 或 3', 'Whatever numbers are in the list, r is never 2 or 3', '正確：t >= 400 或 t >= 700 時，t >= 100 必定已成立，之後的 elif 不會被測試。', 'Correct: whenever t >= 400 or t >= 700, t >= 100 is already true, so the later elif parts are never tested.'),
+   ('若把兩個 elif 都改為 if，輸出仍然是 3', 'If both elif are changed to if, the output is still 3', '正確：else 只屬於最後的 if t >= 700，所以 120、450 及 60 的 r 都變為 0，只有 800 的 r 是 3。', 'Correct: else then belongs only to the last if t >= 700, so r becomes 0 for 120, 450 and 60, and only 800 gives r = 3.')],
+  code=ELIF, run=(lambda q: _out(ELIF) == '3' and _out(ELIF.replace('elif', 'if')) == '3', None))
+
+PS1 = '輸入 N\nC ← 0\n重複\n    如果 N > 4 則\n        N ← N - 3\n    否則\n        N ← N + 5\n    C ← C + 1\n直至 N = 4\n輸出 C'
+PS1E = 'input N\nC ← 0\nrepeat\n    if N > 4 then\n        N ← N - 3\n    else\n        N ← N + 5\n    C ← C + 1\nuntil N = 4\noutput C'
+def _ps1(N):
+    C = 0
+    while True:
+        N = N - 3 if N > 4 else N + 5
+        C += 1
+        if N == 4: return C
+        if C > 1000: return None
+Q('b', '', '考慮以下算法。若輸入 N = 4，輸出是甚麼？', 'Consider the algorithm below. If N = 4 is entered, what is the output?',
+  [('0', '0', '「重複…直至」先執行循環體才測試條件，N 一開始等於 4 也不會立即停止。', '"repeat…until" runs the body before testing, so it does not stop at once even though N starts at 4.'),
+   ('7', '7', 'N 依次是 9、6、3、8、5、2、7、4，共執行 8 次。', 'N goes 9, 6, 3, 8, 5, 2, 7, 4, which is 8 passes.'),
+   ('8', '8', OK + 'N 依次是 9、6、3、8、5、2、7、4，C 加了 8 次。', OKE + 'N goes 9, 6, 3, 8, 5, 2, 7, 4, so C goes up 8 times.'),
+   ('不能終止（無限循環）', 'It never stops (endless loop)', 'N 最後會回到 4，循環會停止。', 'N comes back to 4, so the loop stops.')], 2,
+  code=PS1, codeEn=PS1E, run=(lambda q: _ps1(4) == 8, None))
+
+PS2 = 'X ← 2\nY ← 4\n設 K 由 3 至 5\n    Y ← Y + K\n    X ← X + Y\n輸出 X'
+PS2E = 'X ← 2\nY ← 4\nfor K from 3 to 5\n    Y ← Y + K\n    X ← X + Y\noutput X'
+def _ps2():
+    X, Y = 2, 4
+    for K in range(3, 6): Y += K; X += Y
+    return X
+Q('b', '', '考慮以下算法。輸出是甚麼？', 'Consider the algorithm below. What is the output?',
+  [('20', '20', '「由 3 至 5」包括 5，循環執行三次，不是兩次。', '"from 3 to 5" includes 5, so the loop runs three times, not two.'),
+   ('16', '16', '這是 Y 的最終值；輸出的是 X。', 'This is the final value of Y; X is output.'),
+   ('36', '36', OK + '(Y, X) 依次是 (7, 9)、(11, 20)、(16, 36)。', OKE + '(Y, X) goes (7, 9), (11, 20), (16, 36).'),
+   ('29', '29', '每次 X 要加上更新後的 Y，而不是更新前的 Y。', 'Each pass adds the new value of Y to X, not the old one.')], 2,
+  code=PS2, codeEn=PS2E, run=(lambda q: _ps2() == 36, None))
+
+ODD = 'n = int(input())\ns = 0\nk = 1\nc = 1\nwhile ____________:\n    s = s + k\n    k = k + 2\n    c = c + 1\nprint(s)'
+Q('c', '', '以下程式要計算首 n 個單數之和（1 + 3 + 5 + …，n 是正整數）。第 5 行的空格應填寫甚麼？',
+  'The program below should add the first n odd numbers (1 + 3 + 5 + …, n is a positive integer). What should fill the blank in line 5?',
+  [(k('c < n'), k('c < n'), 'c 由 1 開始，c < n 只會加 n − 1 個單數。', 'c starts at 1, so c < n adds only n − 1 odd numbers.'),
+   (k('c <= n'), k('c <= n'), OK + 'c 由 1 數到 n，循環執行 n 次。例如 n = 3 時 s = 1 + 3 + 5 = 9。', OKE + 'c counts from 1 to n, so the loop runs n times. E.g. for n = 3, s = 1 + 3 + 5 = 9.'),
+   (k('c > n'), k('c > n'), 'c 一開始是 1，不大於 n，循環一次也不執行。', 'c starts at 1, which is not greater than n, so the loop never runs.'),
+   (k('k <= n'), k('k <= n'), 'k 是正在相加的單數，不是已加的數目；例如 n = 3 時只加了 1 和 3。', 'k is the odd number being added, not how many have been added; for n = 3 only 1 and 3 are added.')], 1,
+  code=ODD, run=(lambda q: _opts_eval(q, lambda i: all(_out(ODD.replace('____________', strip(q['opts'][i][0])), [str(n)]) == str(n * n) for n in (1, 2, 3, 6))), None))
+
+Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('2 30'), k('2 30'), '30 + 7 = 37，未超過 40，第三件也會加入。', '30 + 7 = 37 is not over 40, so the third item is added too.'),
+   (k('3 37'), k('3 37'), OK + '12、30、37 都不超過 40；加 20 會變成 57，條件不成立，循環停止。', OKE + '12, 30 and 37 are all within 40; adding 20 would give 57, so the condition fails and the loop stops.'),
+   (k('4 46'), k('4 46'), '循環在 20 時已停止，不會跳過 20 再加 9。', 'The loop stops at 20; it does not skip 20 and add 9.'),
+   (k('4 57'), k('4 57'), '加入前先檢查 total + w[i] <= 40，57 超過 40，所以 20 不會加入。', 'total + w[i] <= 40 is checked before adding; 57 is over 40, so 20 is not added.')], 1,
+  code='w = [12, 18, 7, 20, 9]\ntotal = 0\ni = 0\nwhile i < 5 and total + w[i] <= 40:\n    total = total + w[i]\n    i = i + 1\nprint(i, total)', run=([], '3 37'))
+
+RISE = 'total = 0\nprev = int(input())\nx = int(input())\nwhile x != 0:\n    if x > prev:\n        total = total + x - prev\n    prev = x\n    x = int(input())\nprint(total, prev)'
+Q('c', '', '執行以下程式時，依次輸入 5、9、6、10、10、3、0、8。輸出是甚麼？',
+  'When the program below runs, 5, 9, 6, 10, 10, 3, 0 and 8 are entered in that order. What is the output?',
+  [(k('8 0'), k('8 0'), '輸入 0 時循環已結束，prev 不會更新為 0。', 'The loop ends when 0 is entered, so prev is not set to 0.'),
+   (k('4 3'), k('4 3'), '6 → 10 亦是上升，要加 4。', '6 → 10 is also a rise, so 4 is added.'),
+   (k('8 3'), k('8 3'), OK + '上升的有 5 → 9（加 4）及 6 → 10（加 4），total = 8；最後一個非零輸入是 3。', OKE + 'The rises are 5 → 9 (add 4) and 6 → 10 (add 4), so total = 8; the last non-zero input is 3.'),
+   (k('16 8'), k('16 8'), '0 是哨兵值，之後的 8 不會被讀取。', '0 is the sentinel, so the 8 after it is never read.')], 2,
+  code=RISE, run=(['5', '9', '6', '10', '10', '3', '0', '8'], '8 3'))
+
+Q('c', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('5'), k('5'), '這是 A 中大於 1 的數值之和（2 + 3）；程式加的是 A[i]，i 是元素的值而不是索引。', 'This adds the values above 1 (2 + 3); the program adds A[i], where i is the value, not the index.'),
+   (k('4'), k('4'), OK + 'i 依次取 A 的值 2、0、3、1；i = 2 時加 A[2] = 3，i = 3 時加 A[3] = 1，s = 4。', OKE + 'i takes the values 2, 0, 3, 1; at i = 2 it adds A[2] = 3, and at i = 3 it adds A[3] = 1, so s = 4.'),
+   (k('6'), k('6'), '只有 i > 1 時才相加。', 'Values are added only when i > 1.'),
+   ('運行時錯誤（索引超出範圍）', 'Run-time error (index out of range)', 'i 的值是 2 和 3，都是有效的索引。', 'i is 2 and 3, which are valid indexes.')], 1,
+  code='A = [2, 0, 3, 1]\ns = 0\nfor i in A:\n    if i > 1:\n        s = s + A[i]\nprint(s)', run=([], '4'))
+
+V1 = 's = 0\nfor k in range(21, 2, -4):\n    s = s + k\nprint(s)'
+V2 = 's = 0\nk = 21\nwhile ________:\n    s = s + k\n    k = k - 4\nprint(s)'
+Q('b', '', '以下兩段程式的輸出相同。版本 2 第 3 行的空格應填寫甚麼？',
+  'The two programs below give the same output. What should fill the blank in line 3 of version 2?',
+  [(k('k > 5'), k('k > 5'), 'k = 5 時循環停止，少加了 5。', 'The loop stops at k = 5, so 5 is not added.'),
+   (k('k != 2'), k('k != 2'), 'k 依次是 21、17、13、9、5、1、−3…，永遠不等於 2，形成無限循環。', 'k goes 21, 17, 13, 9, 5, 1, −3, … and never equals 2, so the loop never ends.'),
+   (k('k < 21'), k('k < 21'), 'k 一開始是 21，條件不成立，循環一次也不執行。', 'k starts at 21, so the condition is false and the loop never runs.'),
+   (k('k > 2'), k('k > 2'), OK + 'range(21, 2, −4) 取 21、17、13、9、5；k 變為 1 時 k > 2 不成立，兩者都輸出 65。', OKE + 'range(21, 2, −4) gives 21, 17, 13, 9, 5; when k becomes 1, k > 2 is false, so both print 65.')], 3,
+  code='# 版本 1 / Version 1\n' + V1 + '\n\n# 版本 2 / Version 2\n' + V2,
+  run=(lambda q: _opts_eval(q, lambda i: (lambda c: (lambda r: r == _out(V1))(_safe(c)))(V2.replace('________', strip(q['opts'][i][0])))), None))
+
+def _safe(code, inputs=()):
+    steps = [0]
+    def tr(f, e, a):
+        steps[0] += 1
+        if steps[0] > 20000: raise TimeoutError
+        return tr
+    try:
+        sys.settrace(tr); r = run_py(code, inputs)[0]
+    except Exception:
+        r = None
+    finally:
+        sys.settrace(None)
+    return r
+
+LOOP3 = 'n = int(input())\nwhile n != 0:\n    if n > 0:\n        n = n - 3\n    else:\n        n = n + 6\nprint("完成 / Done")'
+C('d', '', 'pick2of3', [2],
+  '輸入下列哪些數值會令以下程式陷入無限循環？', 'Which of the following inputs make the program below loop forever?',
+  [('9', '9', '不會：n 依次是 6、3、0，循環停止。', 'No: n goes 6, 3, 0 and the loop stops.'),
+   ('4', '4', '會：n 依次是 1、−2、4、1、−2…，不斷重複而永遠不等於 0。', 'Yes: n goes 1, −2, 4, 1, −2, … and repeats without ever reaching 0.'),
+   ('-6', '-6', '不會：n 加 6 後等於 0，循環停止。', 'No: adding 6 gives 0, so the loop stops.')],
+  code=LOOP3, run=(lambda q: _truth(q, [_safe(LOOP3, [v]) is None for v in ('9', '4', '-6')]), None))
+
+PS3 = '設 i 由 2 至 5\n    A[i] ← A[i] - A[i - 1]\n輸出 A[3], A[5]'
+PS3E = 'for i from 2 to 5\n    A[i] ← A[i] - A[i - 1]\noutput A[3], A[5]'
+def _ps3():
+    A = [None, 2, 5, 1, 4, 3]
+    for i in range(2, 6): A[i] = A[i] - A[i - 1]
+    return A[3], A[5]
+Q('b', '', '陣列 A 的索引由 1 開始：A = [2, 5, 1, 4, 3]。執行以下算法後，輸出是甚麼？',
+  'Array A has indexes starting from 1: A = [2, 5, 1, 4, 3]. What is the output of the algorithm below?',
+  [('-4, -1', '-4, -1', '這是用 A 原本的值計算（1 − 5、3 − 4）；但 A[i − 1] 在上一步已被更新。', 'This uses the original values (1 − 5, 3 − 4), but A[i − 1] was already changed in the step before.'),
+   ('-2, -3', '-2, -3', OK + 'A[2] = 5 − 2 = 3；A[3] = 1 − 3 = −2；A[4] = 4 − (−2) = 6；A[5] = 3 − 6 = −3。', OKE + 'A[2] = 5 − 2 = 3; A[3] = 1 − 3 = −2; A[4] = 4 − (−2) = 6; A[5] = 3 − 6 = −3.'),
+   ('-2, 6', '-2, 6', '6 是 A[4] 的值，A[5] 是 −3。', '6 is A[4]; A[5] is −3.'),
+   ('3, 6', '3, 6', '把 A[2]、A[4] 當作 A[3]、A[5]；陣列的索引由 1 開始。', 'This takes A[2] and A[4] as A[3] and A[5]; the indexes start from 1.')], 1,
+  code=PS3, codeEn=PS3E, run=(lambda q: _ps3() == (-2, -3), None))
+
+BACK = 'for x in range(4, -1, -1):\n    if A[x] < A[x + 1]:\n        A[x] = A[x + 1]'
+def _back(A):
+    g = {'A': list(A)}; exec(BACK, g); return g['A']
+Q('b', '', 'A 是一個有 6 個整數的列表。執行以下程式段後，下列哪項正確？',
+  'A is a list of 6 integers. After the code below runs, which of the following is correct?',
+  [('A[5] 儲存了原先列表中最大的值', 'A[5] holds the largest value of the original list', 'A[5] 沒有被改變，仍是原本最後一個元素。', 'A[5] is never changed and is still the original last element.'),
+   ('A[0] 儲存了原先列表中最小的值', 'A[0] holds the smallest value of the original list', '較小的元素會被較大的取代，所以不是最小值。', 'Smaller elements are replaced by larger ones, so it is not the smallest.'),
+   ('A[0] 儲存了原先列表中最大的值', 'A[0] holds the largest value of the original list', OK + 'x 由 4 向前數到 0；每個元素如比後一個小，便換成後一個的值，較大的值因此一路向前傳到 A[0]。', OKE + 'x counts down from 4 to 0; each element smaller than the next takes the next value, so the larger values pass forward to A[0].'),
+   ('A[5] 儲存了原先列表中最小的值', 'A[5] holds the smallest value of the original list', 'A[5] 沒有被改變。', 'A[5] is never changed.')], 2,
+  code=BACK, run=(lambda q: all(_back(L)[0] == max(L) for L in ([3, 9, 2, 7, 5, 1], [8, 1, 1, 1, 1, 9], [5, 4, 3, 2, 1, 0])) and _back([3, 9, 2, 7, 5, 1])[5] == 1, None))
+
+Q('d', '', '執行以下程式後，結果是甚麼？', 'What is the result of running the program below?',
+  [(k('2'), k('2'), '程式不能完成：i = 4 時要讀取 A[4]，但 A 只有索引 0 至 3。', 'The program cannot finish: at i = 4 it reads A[4], but A only has indexes 0 to 3.'),
+   (k('3'), k('3'), '程式在輸出前已出錯。', 'The program fails before printing.'),
+   (k('1'), k('1'), '程式在輸出前已出錯。', 'The program fails before printing.'),
+   ('運行時錯誤（索引超出範圍）', 'Run-time error (index out of range)', OK + 'range(1, len(A) + 1) 取 1 至 4，i = 4 時 A[4] 超出範圍。', OKE + 'range(1, len(A) + 1) gives 1 to 4, and A[4] is out of range when i = 4.')], 3,
+  code='A = [3, 8, 6, 10]\nc = 0\nfor i in range(1, len(A) + 1):\n    if A[i] > A[i - 1]:\n        c = c + 1\nprint(c)', run=(lambda q: _safe(q['code']) is None, None))
+
+AGE = 'age = int(input())\nif age < 0 or age > 120:\n    print("無效 / Invalid")\nelif age >= 65:\n    print("長者 / Elderly")\nelse:\n    print("一般 / General")'
+Q('d', '', '有效年齡為 0 至 120。下列哪組測試數據最能測試以下程式的所有邊界？',
+  'A valid age is from 0 to 120. Which set of test data best tests all the boundaries of the program below?',
+  [('0、1、64、65、119、120', '0, 1, 64, 65, 119, 120', '沒有範圍外的數據（−1、121），不能測試「無效」的邊界。', 'There is no data out of range (−1, 121), so the "Invalid" boundaries are not tested.'),
+   ('-1、0、65、66、120、121', '-1, 0, 65, 66, 120, 121', '沒有 64，不能測試「長者」邊界下方的值。', 'There is no 64, so the value just below the "Elderly" boundary is not tested.'),
+   ('-1、0、64、65、120、121', '-1, 0, 64, 65, 120, 121', OK + '每個邊界（0、65、120）都有測試邊界本身及其外側的值。', OKE + 'Every boundary (0, 65, 120) is tested on itself and on the value just outside it.'),
+   ('-1、1、64、66、119、121', '-1, 1, 64, 66, 119, 121', '沒有測試邊界值 0、65 及 120 本身。', 'The boundary values 0, 65 and 120 themselves are not tested.')], 2,
+  code=AGE)
+
+ALGS = ['s = 0\nfor i in range(2, 101, 2):\n    s = s + i', 's = 0\nfor i in range(1, 51):\n    s = s + 2 * i', 's = 0\ni = 2\nwhile i < 100:\n    s = s + i\n    i = i + 2']
+def _alg(c):
+    g = {}; exec(c, g); return g['s']
+Q('d', '', '以下三個算法都用來計算 2 + 4 + 6 + … + 100。執行後，下列哪項正確描述三個算法得出的 s？',
+  'The three algorithms below are meant to work out 2 + 4 + 6 + … + 100. After they run, which of the following correctly describes the values of s?',
+  [('三個算法得出的 s 都相同', 'All three give the same s', 'ALG3 的條件是 i < 100，沒有加 100。', 'ALG3 uses i < 100, so 100 is not added.'),
+   ('只有 ALG1 與 ALG2 得出的 s 相同', 'Only ALG1 and ALG2 give the same s', OK + 'ALG1 加 2、4、…、100；ALG2 加 2 × 1、2 × 2、…、2 × 50，結果都是 2550；ALG3 漏了 100，得 2450。', OKE + 'ALG1 adds 2, 4, …, 100 and ALG2 adds 2 × 1, …, 2 × 50, both giving 2550; ALG3 misses 100 and gives 2450.'),
+   ('只有 ALG1 與 ALG3 得出的 s 相同', 'Only ALG1 and ALG3 give the same s', 'ALG3 沒有加 100。', 'ALG3 does not add 100.'),
+   ('三個算法得出的 s 都不相同', 'All three give different values of s', 'ALG1 與 ALG2 的結果相同。', 'ALG1 and ALG2 give the same result.')], 1,
+  code='# ALG1\n' + ALGS[0] + '\n\n# ALG2\n' + ALGS[1] + '\n\n# ALG3\n' + ALGS[2],
+  run=(lambda q: [_alg(c) for c in ALGS] == [2550, 2550, 2450], None))
+
 # ======================= 驗證 =======================
 SETS = {'all3': [[1, 2], [1, 3], [2, 3], [1, 2, 3]], 'pick2of3': [[1], [2], [1, 3], [2, 3]], '2of4': [[1, 3], [1, 4], [2, 3], [2, 4]]}
 
@@ -771,6 +977,9 @@ def check(q):
     r = q.get('run')
     if not r: return 'no-run'
     tag = r[0]
+    if callable(tag):
+        assert tag(q), q['zh'][:40]
+        return 'ok'
     if isinstance(tag, list):
         out, _ = run_py(q['code'], tag)
         assert out == r[1], (out, r[1])
