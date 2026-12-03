@@ -162,7 +162,7 @@ if(!USER){
 const notInRoster=!PROFILE&&!USER.teacher;
 
 /* ----- 主介面 ----- */
-const TABS=[["practice",L("練習","Practice")],["test",L("測驗","Test")],["wrong",L("錯題本","Mistakes")],["progress",L("我的進度","My progress")]];
+const TABS=[["practice",L("練習","Practice")],["test",L("測驗","Test")],["wrong",L("錯題本","Mistakes")],["dex",L("題目圖鑑","Collection")],["progress",L("我的進度","My progress")]];
 if(USER.teacher)TABS.push(["teacher",L("教師統計","Teacher view")]);
 if(!TABS.some(t=>t[0]===TAB))TAB="practice";
 frame(`<nav class="tabs" role="tablist" aria-label="${L("功能","Sections")}">${TABS.map((t,i)=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===TAB}"><span class="n">${i+1}</span>${t[1]}</button>`).join("")}</nav>
@@ -188,10 +188,25 @@ function record(list){
 function toast(msg){const d=document.createElement("div");d.className="toast";d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),5000)}
 function attemptRow(q,choice,mode,extra){return{qid:q.id,unit:q.unit,topic:q.topic,choice:choice==null?-1:choice,correct:choice===q._ans,mode,ts:Date.now(),...(extra||{})}}
 
-/* 課題及難度選擇 */
+/* 課題選擇：按單元分組，單元標題的方格可一次選取或取消該單元的全部課題 */
+const unitsWithQ=()=>Object.keys(UNITS).filter(u=>QB.some(q=>q.unit===u));
 function topicPicker(id,saved){
-  const sel=saved||Object.keys(UNITS.C.topics);
-  return`<fieldset class="pick"><legend>${L("課題","Topics")}</legend><div class="row">${Object.keys(UNITS).map(u=>Object.keys(UNITS[u].topics).map(t=>`<label class="check"><input type="checkbox" name="${id}-topic" value="${u}:${t}" ${sel.includes(t)||sel.includes(u+":"+t)?"checked":""}> ${esc(topicName(u,t))}</label>`).join("")).join("")}</div></fieldset>`;
+  const us=unitsWithQ();
+  const sel=saved||Object.keys(UNITS[us[0]].topics).map(t=>us[0]+":"+t);
+  const on=(u,t)=>sel.includes(u+":"+t)||(u==="C"&&sel.includes(t));
+  const cnt=(u,t)=>QB.filter(q=>q.unit===u&&(t==null||q.topic===t)).length;
+  return`<fieldset class="pick"><legend>${L("單元及課題","Units and topics")}</legend><div class="units">${us.map(u=>`<div class="unitpick">
+    <label class="unit-h"><input type="checkbox" data-unit="${u}" data-for="${id}"> ${esc(T(UNITS[u]))} <span class="muted small">${L(cnt(u)+" 題",cnt(u)+" questions")}</span></label>
+    <div class="row">${Object.keys(UNITS[u].topics).filter(t=>cnt(u,t)).map(t=>`<label class="check"><input type="checkbox" name="${id}-topic" value="${u}:${t}" data-u="${u}" ${on(u,t)?"checked":""}> ${esc(topicName(u,t))} <span class="muted small">${cnt(u,t)}</span></label>`).join("")}</div></div>`).join("")}</div></fieldset>`;
+}
+function wirePicker(host,id){
+  const sync=u=>{const box=host.querySelector(`input[data-unit="${u}"][data-for="${id}"]`),ts=$$(`input[name="${id}-topic"][data-u="${u}"]`),n=ts.filter(i=>i.checked).length;
+    box.checked=n===ts.length;box.indeterminate=n>0&&n<ts.length};
+  host.querySelectorAll(`input[data-for="${id}"]`).forEach(box=>{
+    const u=box.dataset.unit;sync(u);
+    box.addEventListener("change",()=>{const ts=$$(`input[name="${id}-topic"][data-u="${u}"]`);ts.forEach(i=>i.checked=box.checked);sync(u);if(ts[0])ts[0].dispatchEvent(new Event("change"))});
+  });
+  $$(`input[name="${id}-topic"]`).forEach(i=>i.addEventListener("change",()=>sync(i.dataset.u)));
 }
 const pickedTopics=id=>$$(`input[name="${id}-topic"]:checked`).map(i=>i.value);
 const inTopics=(q,list)=>list.includes(q.unit+":"+q.topic);
@@ -210,7 +225,7 @@ function renderPractice(){
     <div class="row"><button class="btn primary" id="pStart">${L("開始練習","Start practice")}</button><span class="small muted" id="pAvail"></span></div></div>`;
   const avail=()=>{const t=pickedTopics("p");return QB.filter(q=>inTopics(q,t))};
   const upd=()=>{$("#pAvail").textContent=L("符合條件的題目："+avail().length+" 題","Matching questions: "+avail().length)};
-  host.querySelectorAll("input").forEach(i=>i.addEventListener("change",upd));upd();
+  wirePicker(host,"p");host.querySelectorAll("input").forEach(i=>i.addEventListener("change",upd));upd();
   $("#pStart").onclick=()=>{
     const pool=avail();if(!pool.length){$("#pAvail").innerHTML=`<span style="color:var(--bad)">${L("請最少揀一個課題。","Choose at least one topic.")}</span>`;return}
     pref.set("pTopics",JSON.stringify(pickedTopics("p")));pref.set("pNum",$('input[name="p-num"]:checked').value);
@@ -270,7 +285,7 @@ function renderTest(){
     <div class="row"><button class="btn primary" id="tStart">${L("開始測驗","Start test")}</button><span class="small muted" id="tAvail"></span></div></div>`;
   const avail=()=>QB.filter(q=>inTopics(q,pickedTopics("t")));
   const upd=()=>{const a=avail().length,n=+$('input[name="t-num"]:checked').value;$("#tAvail").textContent=L("可用題目："+a+" 題","Available: "+a)+(a<n?L("（題目不足，會出全部 "+a+" 題）"," (not enough; all "+a+" will be used)"):"")};
-  host.querySelectorAll("input").forEach(i=>i.addEventListener("change",upd));upd();
+  wirePicker(host,"t");host.querySelectorAll("input").forEach(i=>i.addEventListener("change",upd));upd();
   $("#tStart").onclick=()=>{
     const pool=avail();if(!pool.length){$("#tAvail").innerHTML=`<span style="color:var(--bad)">${L("請最少揀一個課題。","Choose at least one topic.")}</span>`;return}
     pref.set("tTopics",JSON.stringify(pickedTopics("t")));pref.set("tNum",$('input[name="t-num"]:checked').value);
@@ -329,6 +344,38 @@ function renderWrong(){
   host.querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>startPractice([b.dataset.redo]));
 }
 
+/* ========== 題目圖鑑 ========== */
+function renderDex(){
+  const host=$("#tab-dex"),last=latestByQ(MINE);
+  const plain=h=>String(h).replace(/<[^>]+>/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
+  const no={};unitsWithQ().forEach(u=>QB.filter(q=>q.unit===u).forEach((q,i)=>no[q.id]=u+"-"+String(i+1).padStart(3,"0")));
+  const done=QB.filter(q=>last[q.id]).length;
+  const tile=q=>{const a=last[q.id];
+    if(!a)return`<div class="tile unk" title="${L("未完成","Not done yet")}"><span class="no">${no[q.id]}</span><span class="qm" aria-label="${L("未完成","Not done yet")}">?</span></div>`;
+    return`<button type="button" class="tile done ${a.correct?"ok":"miss"}" data-dex="${q.id}" title="${L("按此重溫","Press to review")}"><span class="no">${no[q.id]}<b>${a.correct?"✓":"✗"}</b></span><span class="snip">${esc(plain(q[LANG].stem))}</span></button>`};
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("題目圖鑑","COLLECTION")}</div><h2>${L("已完成 "+done+" / "+QB.length+" 題","Done "+done+" of "+QB.length)}</h2>
+    <p class="goal">${L("做過的題目會在圖鑑出現，按一下可以重溫題目、答案及解釋；未做過的題目以「?」顯示。✓ 表示最近一次答對，✗ 表示最近一次答錯。","Questions you have done appear here. Press one to review it with the answer and explanations. Questions not done yet show “?”. ✓ means you got it right last time; ✗ means you got it wrong last time.")}</p></div>
+  ${unitsWithQ().map(u=>{const uq=QB.filter(q=>q.unit===u),ud=uq.filter(q=>last[q.id]).length;
+    return`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(T(UNITS[u]))}</h3><span class="score">${ud} / ${uq.length}</span></div><div class="bar"><i style="width:${ud*100/uq.length}%"></i></div>
+    ${Object.keys(UNITS[u].topics).map(t=>{const tq=uq.filter(q=>q.topic===t);if(!tq.length)return"";const td=tq.filter(q=>last[q.id]).length;
+      return`<div class="dex-topic"><div class="row" style="justify-content:space-between"><h4>${esc(topicName(u,t))}</h4><span class="small muted">${td} / ${tq.length}</span></div><div class="dex">${tq.map(tile).join("")}</div></div>`}).join("")}</div>`}).join("")}`;
+  host.querySelectorAll("[data-dex]").forEach(b=>b.onclick=()=>openDex(b.dataset.dex,no[b.dataset.dex]));
+}
+function openDex(id,label){
+  const q=QMAP[id],a=latestByQ(MINE)[id];
+  let d=$("#dexDlg");if(d)d.remove();
+  d=document.createElement("dialog");d.id="dexDlg";d.className="dex-dlg";
+  d.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small muted">${L("你最近一次的答案：","Your last answer: ")}<b>${a&&a.choice>=0?LETTERS[a.choice]:L("未有作答","none")}</b></span><button type="button" class="btn" data-close>${L("關閉","Close")}</button></div>
+    ${qHTML(q,label,{chosen:a&&a.choice>=0?a.choice:null,reveal:true})}
+    <div class="row"><button type="button" class="btn primary" data-redo>${L("再做一次","Try again")}</button><button type="button" class="btn" data-close>${L("關閉","Close")}</button></div>`;
+  document.body.appendChild(d);
+  d.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>d.close());
+  d.querySelector("[data-redo]").onclick=()=>{d.close();startPractice([id])};
+  d.addEventListener("click",e=>{if(e.target===d)d.close()});
+  d.addEventListener("close",()=>d.remove());
+  d.showModal();
+}
+
 /* ========== 4 我的進度 ========== */
 function renderProgress(){
   const host=$("#tab-progress"),last=latestByQ(MINE);
@@ -371,7 +418,7 @@ function renderTeacher(){
     <p class="goal">${L("題目按答對率由低至高排列。按「查看」可看題目及各選項的解釋。","Questions are sorted from lowest to highest accuracy. Press View to see the question and option explanations.")}</p></div>
   <div class="card"><div class="row filters">
     <label>${L("班別","Class")} <select id="fCls">${opt("",L("全部","All"),fc)}${classes.map(c=>opt(c,c,fc)).join("")}</select></label>
-    <label>${L("課題","Topic")} <select id="fTopic">${opt("",L("全部","All"),ft)}${Object.keys(UNITS).map(u=>Object.keys(UNITS[u].topics).map(t=>opt(u+":"+t,topicName(u,t),ft)).join("")).join("")}</select></label>
+    <label>${L("課題","Topic")} <select id="fTopic">${opt("",L("全部","All"),ft)}${unitsWithQ().map(u=>`<optgroup label="${esc(T(UNITS[u]))}">${Object.keys(UNITS[u].topics).map(t=>opt(u+":"+t,topicName(u,t),ft)).join("")}</optgroup>`).join("")}</select></label>
     <label>${L("模式","Mode")} <select id="fMode">${opt("",L("全部","All"),fm)}${opt("practice",L("練習","Practice"),fm)}${opt("test",L("測驗","Test"),fm)}</select></label>
     <button class="btn" id="tcReload">${L("重新載入","Reload")}</button><button class="btn" id="tcCsv">${L("匯出 CSV","Export CSV")}</button></div>
     <div class="grid3"><div class="stat"><div class="k">${L("學生人數","Students")}</div><div class="v">${Object.keys(students).length}</div></div>
@@ -404,7 +451,7 @@ function renderTeacher(){
   });
 }
 
-const RENDER={practice:renderPractice,test:renderTest,wrong:renderWrong,progress:renderProgress,teacher:renderTeacher};
+const RENDER={practice:renderPractice,test:renderTest,wrong:renderWrong,dex:renderDex,progress:renderProgress,teacher:renderTeacher};
 showTab(TAB,false);
 }
 
