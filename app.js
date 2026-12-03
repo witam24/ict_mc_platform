@@ -35,12 +35,11 @@ const LocalStore={
   async init(){return{uid:"demo",email:"demo@school.edu.hk",name:"Demo",teacher:true}},
   async signIn(){return this.init()},
   async signOut(){},
-  async getProfile(){try{return JSON.parse(pref.get("profile")||"null")}catch(e){return null}},
-  async setProfile(u,p){pref.set("profile",JSON.stringify(p))},
+  async getProfile(){return{name:"示範學生",cls:"4A",no:"1"}},
   async addAttempts(u,list){const a=this._all();a.push(...list);pref.set("attempts",JSON.stringify(a))},
   async myAttempts(){return this._all()},
   async allAttempts(){return this._all()},
-  async allUsers(){const p=await this.getProfile();return p?[{uid:"demo",email:"demo@school.edu.hk",...p}]:[]}
+  async allUsers(){const p=await this.getProfile();return[{uid:"demo",email:"demo@school.edu.hk",...p}]}
 };
 
 /* ---------- 數據儲存：Apps Script 模式（伺服器端函數見 Code.gs） ---------- */
@@ -51,7 +50,6 @@ const GasStore={
   async signIn(){return this.init()},
   async signOut(){},
   getProfile(){return gsr("apiGetProfile")},
-  setProfile(u,p){return gsr("apiSetProfile",p)},
   addAttempts(u,list){return gsr("apiAddAttempts",list)},
   myAttempts(){return gsr("apiMyAttempts")},
   allAttempts(){return gsr("apiAllAttempts")},
@@ -126,7 +124,7 @@ function qHTML(q,no,st){
 
 /* ----- 頁面骨架 ----- */
 const demo=S&&S.mode==="demo";
-const userBox=USER?`<span class="who" title="${esc(USER.email)}">${esc(USER.email)}${PROFILE&&PROFILE.cls?" · "+esc(PROFILE.cls)+(PROFILE.no?" ("+esc(PROFILE.no)+")":""):""}</span>`:"";
+const userBox=USER?`<span class="who" title="${esc(USER.email)}">${esc(PROFILE&&PROFILE.name?PROFILE.name:USER.email)}</span>`:"";
 const header=`<header class="top">
   <div class="top-row">
     <div><div class="eyebrow">${L("HKDSE ICT · 卷一甲部 多項選擇題","HKDSE ICT · PAPER 1A MULTIPLE-CHOICE")}</div><h1>${L("MC 練習平台","MC Practice Platform")}</h1></div>
@@ -160,27 +158,15 @@ if(!USER){
   $("#reloadBtn").onclick=()=>{try{window.top.location.reload()}catch(e){location.reload()}};
   return;
 }
-if(!PROFILE){
-  frame(`<main><section class="tab"><div class="bench-head"><div class="tag">${L("首次使用","FIRST TIME")}</div><h2>${L("填寫班別及學號","Enter your class and class number")}</h2>
-    <p class="goal">${L("老師會按班別查看結果。以後可以在「我的進度」修改。","Your teacher views results by class. You can change this later under My progress.")}</p></div>
-    <div class="card"><form id="profForm" class="formgrid">
-      <label>${L("班別（例：4A）","Class (e.g. 4A)")}<input name="cls" required maxlength="6" autocomplete="off"></label>
-      <label>${L("學號","Class number")}<input name="no" required maxlength="3" inputmode="numeric" autocomplete="off"></label>
-      <div><button class="btn primary">${L("開始使用","Start")}</button></div></form><p id="profMsg" class="small"></p></div></section></main>`);
-  $("#profForm").onsubmit=async e=>{
-    e.preventDefault();const f=new FormData(e.target);
-    const p={cls:String(f.get("cls")).trim().toUpperCase(),no:String(f.get("no")).trim()};
-    try{await S.setProfile(USER,p);PROFILE=p;start()}catch(err){$("#profMsg").innerHTML=`<span style="color:var(--bad)">${L("未能儲存：","Could not save: ")}${esc(err.code||err.message)}</span>`}
-  };
-  return;
-}
+/* 學生資料由教師的學生名單自動對照（按登入電郵），學生不用輸入；名單中沒有的帳戶仍可使用，但會顯示提示 */
+const notInRoster=!PROFILE&&!USER.teacher;
 
 /* ----- 主介面 ----- */
 const TABS=[["practice",L("練習","Practice")],["test",L("測驗","Test")],["wrong",L("錯題本","Mistakes")],["progress",L("我的進度","My progress")]];
 if(USER.teacher)TABS.push(["teacher",L("教師統計","Teacher view")]);
 if(!TABS.some(t=>t[0]===TAB))TAB="practice";
 frame(`<nav class="tabs" role="tablist" aria-label="${L("功能","Sections")}">${TABS.map((t,i)=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===TAB}"><span class="n">${i+1}</span>${t[1]}</button>`).join("")}</nav>
-<main>${TABS.map(t=>`<section class="tab" id="tab-${t[0]}" role="tabpanel" ${t[0]===TAB?"":"hidden"}></section>`).join("")}</main>`);
+<main>${notInRoster?`<p class="note warn small">${L("學生名單中找不到你的帳戶（"+esc(USER.email)+"）。你仍可以練習，紀錄亦會儲存，但請通知老師把你加入名單。","Your account ("+esc(USER.email)+") is not on the class list. You can still practise and your answers are saved, but please ask your teacher to add you.")}</p>`:""}${TABS.map(t=>`<section class="tab" id="tab-${t[0]}" role="tabpanel" ${t[0]===TAB?"":"hidden"}></section>`).join("")}</main>`);
 $$("nav.tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab,true)));
 if(!window.__mcpScroll){window.__mcpScroll=true;addEventListener("scroll",()=>onScroll(),{passive:true})}
 function onScroll(){const nav=$("nav.tabs"),top=$("header.top");if(nav&&top)nav.classList.toggle("stuck",scrollY>top.offsetHeight+8)}
@@ -194,7 +180,7 @@ function showTab(name,scroll){
 
 /* 記錄作答 */
 function record(list){
-  const base={uid:USER.uid,email:USER.email,cls:PROFILE.cls||"",no:PROFILE.no||""};
+  const base={uid:USER.uid,email:USER.email,cls:(PROFILE&&PROFILE.cls)||"",no:(PROFILE&&PROFILE.no)||""};
   const rows=list.map(a=>({...base,...a}));
   MINE.push(...rows);
   return S.addAttempts(USER,rows).catch(e=>{console.error(e);toast(L("未能儲存作答紀錄：","Could not save your answers: ")+(e.code||e.message))});
@@ -359,13 +345,7 @@ function renderProgress(){
     <div class="tablewrap"><table><thead><tr><th>${L("課題","Topic")}</th><th>${L("作答次數","Answers")}</th><th>${L("答對率","Accuracy")}</th><th>${L("做過的題目","Questions tried")}</th></tr></thead><tbody>
     ${rows.map(([u,t])=>`<tr><td>${esc(topicName(u,t))}</td>${cell(u,t)}</tr>`).join("")}</tbody></table></div></div>
   <div class="card"><h3>${L("測驗紀錄","Test history")}</h3>${Object.keys(tests).length?`<div class="tablewrap"><table><thead><tr><th>${L("日期","Date")}</th><th>${L("得分","Score")}</th></tr></thead><tbody>
-    ${Object.values(tests).sort((a,b)=>b.ts-a.ts).map(x=>`<tr><td class="mono">${new Date(x.ts).toLocaleString(zh?"zh-HK":"en-GB")}</td><td class="mono">${x.ok} / ${x.n}（${pct(x.ok,x.n)}）</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">${L("未有測驗紀錄。","No tests yet.")}</p>`}</div>
-  <div class="card"><h3>${L("班別及學號","Class and class number")}</h3><form id="profEdit" class="formgrid">
-    <label>${L("班別","Class")}<input name="cls" value="${esc(PROFILE.cls||"")}" required maxlength="6"></label>
-    <label>${L("學號","Class number")}<input name="no" value="${esc(PROFILE.no||"")}" required maxlength="3" inputmode="numeric"></label>
-    <div><button class="btn">${L("儲存","Save")}</button></div></form><p class="small" id="profEditMsg"></p></div>`;
-  $("#profEdit").onsubmit=async e=>{e.preventDefault();const f=new FormData(e.target);const p={cls:String(f.get("cls")).trim().toUpperCase(),no:String(f.get("no")).trim()};
-    try{await S.setProfile(USER,p);PROFILE=p;$("#profEditMsg").textContent=L("已儲存。之後的作答會用新的班別及學號。","Saved. New answers will use this class and number.")}catch(err){$("#profEditMsg").textContent=L("未能儲存：","Could not save: ")+(err.code||err.message)}};
+    ${Object.values(tests).sort((a,b)=>b.ts-a.ts).map(x=>`<tr><td class="mono">${new Date(x.ts).toLocaleString(zh?"zh-HK":"en-GB")}</td><td class="mono">${x.ok} / ${x.n}（${pct(x.ok,x.n)}）</td></tr>`).join("")}</tbody></table></div>`:`<p class="muted">${L("未有測驗紀錄。","No tests yet.")}</p>`}</div>`;
 }
 
 /* ========== 5 教師統計 ========== */
@@ -377,11 +357,12 @@ function renderTeacher(){
       .catch(e=>{host.querySelector(".card").innerHTML=`<p class="verdict no">${L("未能讀取數據","Could not read the data")}<small>${esc(e.code||e.message)}${L("。請確認 Code.gs 的 TEACHER_EMAILS 已包括你的帳戶。",". Check that your email is in TEACHER_EMAILS in Code.gs.")}</small></p>`});
     return;
   }
-  const all=teacherData.a;
+  const R={};(teacherData.u||[]).forEach(p=>R[String(p.email).toLowerCase()]=p);
+  const all=teacherData.a.map(a=>{const p=R[String(a.email).toLowerCase()];return p?{...a,name:p.name||"",cls:p.cls||a.cls,no:p.no||a.no}:{...a,name:""}});
   const classes=[...new Set(all.map(a=>a.cls).filter(Boolean))].sort();
   const fc=pref.get("tcCls")||"",ft=pref.get("tcTopic")||"",fm=pref.get("tcMode")||"";
   const A=all.filter(a=>(!fc||a.cls===fc)&&(!ft||(a.unit+":"+a.topic)===ft)&&(!fm||a.mode===fm));
-  const students={};A.forEach(a=>{const s=students[a.email]=students[a.email]||{email:a.email,cls:a.cls,no:a.no,n:0,ok:0,top:{}};s.n++;if(a.correct)s.ok++;const k=a.unit+":"+a.topic;s.top[k]=s.top[k]||[0,0];s.top[k][1]++;if(a.correct)s.top[k][0]++});
+  const students={};A.forEach(a=>{const s=students[a.email]=students[a.email]||{email:a.email,name:a.name,cls:a.cls,no:a.no,n:0,ok:0,top:{}};s.n++;if(a.correct)s.ok++;const k=a.unit+":"+a.topic;s.top[k]=s.top[k]||[0,0];s.top[k][1]++;if(a.correct)s.top[k][0]++});
   const perQ={};A.forEach(a=>{const p=perQ[a.qid]=perQ[a.qid]||{n:0,ok:0,c:[0,0,0,0],blank:0};p.n++;if(a.correct)p.ok++;if(a.choice>=0)p.c[a.choice]++;else p.blank++});
   const qrows=Object.keys(perQ).filter(id=>QMAP[id]).map(id=>({q:QMAP[id],...perQ[id]})).sort((x,y)=>x.ok/x.n-y.ok/y.n);
   const ok=A.filter(a=>a.correct).length;
@@ -402,18 +383,18 @@ function renderTeacher(){
       <td><div class="dist">${[0,1,2,3].map(k=>`<span class="${k===r.q._ans?"c":k===maxWrong&&r.c[k]?"w":""}">${LETTERS[k]} ${pct(r.c[k],r.n)}</span>`).join("")}${r.blank?`<span>${L("未答","Blank")} ${pct(r.blank,r.n)}</span>`:""}</div></td>
       <td><button class="btn" data-view="${r.q.id}">${L("查看","View")}</button></td></tr><tr class="qprev" id="prev-${r.q.id}" hidden><td colspan="6"></td></tr>`}).join("")}</tbody></table></div>
       <p class="small muted">${L("綠色為正確答案；紅色為最多人選的錯誤選項。","Green is the correct answer; red is the most chosen wrong option.")}</p>`:`<p class="muted">${L("未有作答紀錄。","No answers yet.")}</p>`}</div>
-  <div class="card"><h3>${L("學生表現","Students")}</h3>${Object.keys(students).length?`<div class="tablewrap"><table><thead><tr><th>${L("班別","Class")}</th><th>${L("學號","No.")}</th><th>${L("電郵","Email")}</th><th>${L("作答","Answers")}</th><th>${L("答對率","Accuracy")}</th><th>${L("最弱課題","Weakest topic")}</th></tr></thead><tbody>
+  <div class="card"><h3>${L("學生表現","Students")}</h3>${Object.keys(students).length?`<div class="tablewrap"><table><thead><tr><th>${L("班別","Class")}</th><th>${L("學號","No.")}</th><th>${L("姓名","Name")}</th><th>${L("電郵","Email")}</th><th>${L("作答","Answers")}</th><th>${L("答對率","Accuracy")}</th><th>${L("最弱課題","Weakest topic")}</th></tr></thead><tbody>
     ${Object.values(students).sort((a,b)=>(a.cls+String(a.no).padStart(3,"0")).localeCompare(b.cls+String(b.no).padStart(3,"0"))).map(s=>{
       const w=Object.entries(s.top).filter(([,v])=>v[1]>=3).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1])[0];
-      return`<tr><td>${esc(s.cls)}</td><td class="num">${esc(s.no)}</td><td class="small">${esc(s.email)}</td><td class="num">${s.n}</td><td class="num">${pct(s.ok,s.n)}</td><td class="small">${w?esc(topicName(...w[0].split(":")))+"（"+pct(w[1][0],w[1][1])+"）":"—"}</td></tr>`}).join("")}</tbody></table></div>
+      return`<tr><td>${esc(s.cls)}</td><td class="num">${esc(s.no)}</td><td>${esc(s.name||"")}</td><td class="small">${esc(s.email)}</td><td class="num">${s.n}</td><td class="num">${pct(s.ok,s.n)}</td><td class="small">${w?esc(topicName(...w[0].split(":")))+"（"+pct(w[1][0],w[1][1])+"）":"—"}</td></tr>`}).join("")}</tbody></table></div>
       <p class="small muted">${L("最弱課題只計算作答 3 次或以上的課題。","Weakest topic only counts topics with 3 or more answers.")}</p>`:`<p class="muted">${L("未有作答紀錄。","No answers yet.")}</p>`}</div>`;
   $("#fCls").onchange=e=>{pref.set("tcCls",e.target.value);renderTeacher()};
   $("#fTopic").onchange=e=>{pref.set("tcTopic",e.target.value);renderTeacher()};
   $("#fMode").onchange=e=>{pref.set("tcMode",e.target.value);renderTeacher()};
   $("#tcReload").onclick=()=>{teacherData=null;renderTeacher()};
   $("#tcCsv").onclick=()=>{
-    const head=["time","class","no","email","qid","topic","mode","choice","correct","testId"];
-    const lines=[head.join(",")].concat(A.map(a=>[new Date(a.ts).toISOString(),a.cls,a.no,a.email,a.qid,a.unit+"("+a.topic+")",a.mode,a.choice>=0?LETTERS[a.choice]:"",a.correct?1:0,a.testId||""].map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")));
+    const head=["time","class","no","name","email","qid","topic","mode","choice","correct","testId"];
+    const lines=[head.join(",")].concat(A.map(a=>[new Date(a.ts).toISOString(),a.cls,a.no,a.name||"",a.email,a.qid,a.unit+"("+a.topic+")",a.mode,a.choice>=0?LETTERS[a.choice]:"",a.correct?1:0,a.testId||""].map(v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"').join(",")));
     const blob=new Blob(["﻿"+lines.join("\n")],{type:"text/csv;charset=utf-8"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="ict-mc-results.csv";document.body.appendChild(a);a.click();a.remove();
   };

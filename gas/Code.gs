@@ -1,6 +1,8 @@
 /* ===== ICT MC 練習平台：Google Apps Script 伺服器端 =====
    使用前只需修改下面兩項設定。
-   作答紀錄會自動存於你 Google 雲端硬碟內的試算表「ICT MC 練習平台紀錄」（第一次有人使用時自動建立）。 */
+   作答紀錄會自動存於你 Google 雲端硬碟內的試算表「ICT MC 練習平台紀錄」（第一次有人使用時自動建立）。
+   學生名單：在該試算表的「users」工作表填寫 email、name（姓名）、cls（班別）、no（學號），每個學生一行。
+   學生開啟平台時，系統按登入的學校帳戶電郵自動對照名單，學生不用自行輸入任何資料。 */
 
 // 學校 Google 帳戶的網域（電郵 @ 後面的部分）
 const SCHOOL_DOMAIN = 'school.edu.hk';
@@ -12,7 +14,7 @@ const TEACHER_EMAILS = [
 
 /* ===== 以下不用修改 ===== */
 const ATT_COLS = ['ts', 'email', 'cls', 'no', 'qid', 'unit', 'topic', 'mode', 'choice', 'correct', 'testId'];
-const USER_COLS = ['email', 'cls', 'no', 'updated'];
+const USER_COLS = ['email', 'name', 'cls', 'no'];  // 學生名單的欄位（由教師填寫）
 
 function doGet() {
   return HtmlService.createHtmlOutputFromFile('Index')
@@ -53,7 +55,7 @@ function ss_() {
     a.setFrozenRows(1);
     const u = ss.insertSheet('users');
     u.appendRow(USER_COLS);
-    u.getRange('B:C').setNumberFormat('@');
+    u.getRange('A:D').setNumberFormat('@');
     u.setFrozenRows(1);
     props.setProperty('SHEET_ID', ss.getId());
     return ss;
@@ -66,44 +68,46 @@ function sheet_(name) { return ss_().getSheetByName(name); }
 /* 教師可在編輯器執行一次，取得試算表的連結（在「執行記錄」顯示） */
 function setup() {
   Logger.log('作答紀錄試算表：' + ss_().getUrl());
+  Logger.log('請在「users」工作表貼上學生名單：email | name | cls | no（第一行標題不要改）');
+}
+
+/* 讀取學生名單：按第一行標題找欄位（英文或中文標題都可以），欄位次序不限 */
+function roster_() {
+  const v = sheet_('users').getDataRange().getDisplayValues();
+  if (!v.length) return [];
+  const head = v[0].map(function (h) { return String(h).trim().toLowerCase(); });
+  const col = function (names) {
+    for (let i = 0; i < names.length; i++) { const k = head.indexOf(names[i]); if (k >= 0) return k; }
+    return -1;
+  };
+  const cE = col(['email', '電郵']), cN = col(['name', '姓名']), cC = col(['cls', 'class', '班別']), cNo = col(['no', '學號']);
+  if (cE < 0) return [];
+  const get = function (r, c) { return c >= 0 ? String(r[c]).trim() : ''; };
+  const out = [];
+  for (let i = 1; i < v.length; i++) {
+    const e = get(v[i], cE).toLowerCase();
+    if (e) out.push({ email: e, name: get(v[i], cN), cls: get(v[i], cC).toUpperCase(), no: get(v[i], cNo) });
+  }
+  return out;
+}
+
+function profileOf_(e) {
+  const list = roster_();
+  for (let i = 0; i < list.length; i++) if (list[i].email === e) return list[i];
+  return null;
 }
 
 function apiWhoAmI() {
   const e = me_();
   if (!e) return null;
-  return { uid: e, email: e, name: e, teacher: isTeacher_(e) };
+  const p = profileOf_(e);
+  return { uid: e, email: e, name: p && p.name ? p.name : '', teacher: isTeacher_(e) };
 }
 
-function profileOf_(e) {
-  const rows = sheet_('users').getDataRange().getValues();
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).toLowerCase() === e) return { row: i + 1, cls: String(rows[i][1]), no: String(rows[i][2]) };
-  }
-  return null;
-}
-
+/* 學生的姓名、班別、學號全部由名單取得；名單中沒有該帳戶時回傳 null */
 function apiGetProfile() {
   const p = profileOf_(need_());
-  return p ? { cls: p.cls, no: p.no } : null;
-}
-
-function apiSetProfile(p) {
-  const e = need_();
-  const cls = String((p && p.cls) || '').trim().toUpperCase().slice(0, 6);
-  const no = String((p && p.no) || '').trim().slice(0, 3);
-  if (!cls || !no) throw new Error('請填寫班別及學號');
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const sh = sheet_('users');
-    const old = profileOf_(e);
-    const row = [e, cls, no, new Date()];
-    if (old) sh.getRange(old.row, 1, 1, row.length).setValues([row]);
-    else sh.appendRow(row);
-  } finally {
-    lock.releaseLock();
-  }
-  return { cls: cls, no: no };
+  return p ? { name: p.name, cls: p.cls, no: p.no } : null;
 }
 
 function apiAddAttempts(list) {
@@ -157,8 +161,5 @@ function apiAllAttempts() {
 function apiAllUsers() {
   const e = need_();
   if (!isTeacher_(e)) throw new Error('只限教師帳戶');
-  const v = sheet_('users').getDataRange().getValues();
-  const out = [];
-  for (let i = 1; i < v.length; i++) out.push({ uid: String(v[i][0]), email: String(v[i][0]), cls: String(v[i][1]), no: String(v[i][2]) });
-  return out;
+  return roster_().map(function (p) { return { uid: p.email, email: p.email, name: p.name, cls: p.cls, no: p.no }; });
 }
