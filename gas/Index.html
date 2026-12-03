@@ -258,6 +258,7 @@ tr.qprev>td{background:var(--paper);padding:16px}
 .tile.miss{border-color:var(--warn);background:var(--warn-soft)}.tile.miss .no b{color:var(--warn)}
 .tile .snip{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink)}
 .tile.unk{background:var(--sunk);border-style:dashed}
+.tile .no b.tried{font-family:var(--f-body);font-weight:500;color:var(--muted)}
 .tile.unk .qm{font-family:var(--f-display);font-size:2rem;font-weight:900;color:var(--line);text-align:center;line-height:1.2}
 dialog.dex-dlg{width:min(780px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:20px;display:grid;gap:14px}
 dialog.dex-dlg:not([open]){display:none}
@@ -732,33 +733,35 @@ function renderWrong(){
   host.querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>startPractice([b.dataset.redo]));
 }
 
-/* ========== 題目圖鑑 ========== */
+/* ========== 題目圖鑑 ==========
+   曾經答對的題目才會解鎖，可按下重溫題目、答案及解釋；答錯或未做過的題目以「?」顯示，不會顯示答案。 */
 function renderDex(){
-  const host=$("#tab-dex"),last=latestByQ(MINE);
+  const host=$("#tab-dex");
+  const got=new Set(MINE.filter(a=>a.correct).map(a=>a.qid)),tried=new Set(MINE.map(a=>a.qid));
   const plain=h=>String(h).replace(/<[^>]+>/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
   const no={};unitsWithQ().forEach(u=>QB.filter(q=>q.unit===u).forEach((q,i)=>no[q.id]=u+"-"+String(i+1).padStart(3,"0")));
-  const done=QB.filter(q=>last[q.id]).length;
-  const tile=q=>{const a=last[q.id];
-    if(!a)return`<div class="tile unk" title="${L("未完成","Not done yet")}"><span class="no">${no[q.id]}</span><span class="qm" aria-label="${L("未完成","Not done yet")}">?</span></div>`;
-    return`<button type="button" class="tile done ${a.correct?"ok":"miss"}" data-dex="${q.id}" title="${L("按此重溫","Press to review")}"><span class="no">${no[q.id]}<b>${a.correct?"✓":"✗"}</b></span><span class="snip">${esc(plain(q[LANG].stem))}</span></button>`};
-  host.innerHTML=`<div class="bench-head"><div class="tag">${L("題目圖鑑","COLLECTION")}</div><h2>${L("已完成 "+done+" / "+QB.length+" 題","Done "+done+" of "+QB.length)}</h2>
-    <p class="goal">${L("做過的題目會在圖鑑出現，按一下可以重溫題目、答案及解釋；未做過的題目以「?」顯示。✓ 表示最近一次答對，✗ 表示最近一次答錯。","Questions you have done appear here. Press one to review it with the answer and explanations. Questions not done yet show “?”. ✓ means you got it right last time; ✗ means you got it wrong last time.")}</p></div>
-  ${unitsWithQ().map(u=>{const uq=QB.filter(q=>q.unit===u),ud=uq.filter(q=>last[q.id]).length;
+  const done=QB.filter(q=>got.has(q.id)).length;
+  const tile=q=>{
+    if(!got.has(q.id)){const t=tried.has(q.id);
+      return`<div class="tile unk" title="${t?L("答錯了，答對後便會解鎖","Wrong so far. Answer it correctly to unlock it"):L("未做過","Not done yet")}"><span class="no">${no[q.id]}${t?`<b class="tried">${L("未答對","Not yet")}</b>`:""}</span><span class="qm" aria-label="${L("未解鎖","Locked")}">?</span></div>`}
+    return`<button type="button" class="tile done ok" data-dex="${q.id}" title="${L("按此重溫","Press to review")}"><span class="no">${no[q.id]}<b>✓</b></span><span class="snip">${esc(plain(q[LANG].stem))}</span></button>`};
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("題目圖鑑","COLLECTION")}</div><h2>${L("已收集 "+done+" / "+QB.length+" 題","Collected "+done+" of "+QB.length)}</h2>
+    <p class="goal">${L("答對的題目會在圖鑑解鎖，按一下可以重溫題目、答案及解釋。答錯或未做過的題目以「?」顯示，到練習或測驗答對後便會解鎖。","Questions you answer correctly are unlocked here. Press one to review it with the answer and explanations. Questions you got wrong or have not done show “?” until you answer them correctly in Practice or Test.")}</p></div>
+  ${unitsWithQ().map(u=>{const uq=QB.filter(q=>q.unit===u),ud=uq.filter(q=>got.has(q.id)).length;
     return`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(T(UNITS[u]))}</h3><span class="score">${ud} / ${uq.length}</span></div><div class="bar"><i style="width:${ud*100/uq.length}%"></i></div>
-    ${Object.keys(UNITS[u].topics).map(t=>{const tq=uq.filter(q=>q.topic===t);if(!tq.length)return"";const td=tq.filter(q=>last[q.id]).length;
+    ${Object.keys(UNITS[u].topics).map(t=>{const tq=uq.filter(q=>q.topic===t);if(!tq.length)return"";const td=tq.filter(q=>got.has(q.id)).length;
       return`<div class="dex-topic"><div class="row" style="justify-content:space-between"><h4>${esc(topicName(u,t))}</h4><span class="small muted">${td} / ${tq.length}</span></div><div class="dex">${tq.map(tile).join("")}</div></div>`}).join("")}</div>`}).join("")}`;
   host.querySelectorAll("[data-dex]").forEach(b=>b.onclick=()=>openDex(b.dataset.dex,no[b.dataset.dex]));
 }
 function openDex(id,label){
-  const q=QMAP[id],a=latestByQ(MINE)[id];
+  const q=QMAP[id];
+  if(!MINE.some(a=>a.qid===id&&a.correct))return;   /* 未答對的題目不顯示答案 */
   let d=$("#dexDlg");if(d)d.remove();
   d=document.createElement("dialog");d.id="dexDlg";d.className="dex-dlg";
-  d.innerHTML=`<div class="row" style="justify-content:space-between"><span class="small muted">${L("你最近一次的答案：","Your last answer: ")}<b>${a&&a.choice>=0?LETTERS[a.choice]:L("未有作答","none")}</b></span><button type="button" class="btn" data-close>${L("關閉","Close")}</button></div>
-    ${qHTML(q,label,{chosen:a&&a.choice>=0?a.choice:null,reveal:true})}
-    <div class="row"><button type="button" class="btn primary" data-redo>${L("再做一次","Try again")}</button><button type="button" class="btn" data-close>${L("關閉","Close")}</button></div>`;
+  d.innerHTML=`${qHTML(q,label,{chosen:null,reveal:true,preview:true})}
+    <div class="row"><button type="button" class="btn" data-close>${L("關閉","Close")}</button></div>`;
   document.body.appendChild(d);
-  d.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>d.close());
-  d.querySelector("[data-redo]").onclick=()=>{d.close();startPractice([id])};
+  d.querySelector("[data-close]").onclick=()=>d.close();
   d.addEventListener("click",e=>{if(e.target===d)d.close()});
   d.addEventListener("close",()=>d.remove());
   d.showModal();
