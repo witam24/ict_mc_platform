@@ -556,7 +556,11 @@ if(USER.teacher)TABS.push(["teacher",L("教師統計","Teacher view")]);
 if(!TABS.some(t=>t[0]===TAB))TAB="practice";
 frame(`<nav class="tabs" role="tablist" aria-label="${L("功能","Sections")}">${TABS.map((t,i)=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===TAB}"><span class="n">${i+1}</span>${t[1]}</button>`).join("")}</nav>
 <main>${notInRoster?`<p class="note warn small">${L("學生名單中找不到你的帳戶（"+esc(USER.email)+"）。你仍可以練習，紀錄亦會儲存，但請通知老師把你加入名單。","Your account ("+esc(USER.email)+") is not on the class list. You can still practise and your answers are saved, but please ask your teacher to add you.")}</p>`:""}${TABS.map(t=>`<section class="tab" id="tab-${t[0]}" role="tabpanel" ${t[0]===TAB?"":"hidden"}></section>`).join("")}</main>`);
-$$("nav.tabs button").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab,true)));
+$$("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{
+  const to=b.dataset.tab;
+  if(testActive()&&to!=="test"){leaveTestDialog(to);return}
+  showTab(to,true);
+}));
 if(!window.__mcpScroll){window.__mcpScroll=true;addEventListener("scroll",()=>onScroll(),{passive:true})}
 function onScroll(){const nav=$("nav.tabs"),top=$("header.top");if(nav&&top)nav.classList.toggle("stuck",scrollY>top.offsetHeight+8)}
 function showTab(name,scroll){
@@ -668,7 +672,7 @@ function renderTest(){
   if(ts&&ts.done){drawTestResult(host);return}
   const savedT=JSON.parse(pref.get("tTopics")||"null"),savedN=pref.get("tNum")||"20";
   host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗模式","TEST")}</div><h2>${L("限時作答，交卷後才看答案","Timed test with answers after you submit")}</h2>
-    <p class="goal">${L("時限按公開試計算：每題 1.5 分鐘（40 題 60 分鐘）。題目從所選課題隨機抽出，時間到會自動交卷。","The time limit follows the public exam: 1.5 minutes per question (40 in 60 minutes). Questions are drawn at random from the chosen topics, and the test is submitted automatically when time is up.")}</p></div>
+    <p class="goal">${L("時限按公開試計算：每題 1.5 分鐘（40 題 60 分鐘）。題目從所選課題隨機抽出，時間到會自動交卷。測驗期間離開測驗界面（按其他分頁或切換到其他視窗）會結束測驗。","The time limit follows the public exam: 1.5 minutes per question (40 in 60 minutes). Questions are drawn at random from the chosen topics, and the test is submitted automatically when time is up. Leaving the test (another section, tab or window) during the test ends it.")}</p></div>
   <div class="card">${topicPicker("t",savedT)}
     <fieldset class="pick"><legend>${L("題數","Number of questions")}</legend><div class="row">${["10","20","40"].map(n=>`<label class="check"><input type="radio" name="t-num" value="${n}" ${n===savedN?"checked":""}> ${n}${L(" 題（"+fmtTime(n*SEC_PER_Q)+"）"," ("+fmtTime(n*SEC_PER_Q)+")")}</label>`).join("")}</div></fieldset>
     <div class="row"><button class="btn primary" id="tStart">${L("開始測驗","Start test")}</button><span class="small muted" id="tAvail"></span></div></div>`;
@@ -685,7 +689,7 @@ function renderTest(){
 }
 function drawTest(host){
   const ts=sess.test;
-  host.innerHTML=`<div class="testbar"><span class="timer" id="tTimer">${fmtTime((ts.end-Date.now())/1000)}</span><span class="small muted" id="tCount"></span><button class="btn primary" id="tSubmit">${L("交卷","Submit")}</button></div>
+  host.innerHTML=`<div class="testbar"><span class="timer" id="tTimer">${fmtTime((ts.end-Date.now())/1000)}</span><span class="small muted" id="tCount"></span><span class="small muted">${L("離開測驗界面會結束測驗","Leaving ends the test")}</span><button class="btn primary" id="tSubmit">${L("交卷","Submit")}</button></div>
   <div class="card"><div style="display:grid;gap:28px">${ts.ids.map((id,i)=>qHTML(QMAP[id],"Q"+(i+1),{chosen:ts.ans[id],reveal:false})).join("")}</div>
   <div class="row"><button class="btn primary" id="tSubmit2">${L("交卷","Submit")}</button><span class="small" id="tMsg"></span></div></div>`;
   const count=()=>{const n=Object.keys(ts.ans).length;$("#tCount").textContent=L("已答 "+n+" / "+ts.ids.length,"Answered "+n+" / "+ts.ids.length)};count();
@@ -701,9 +705,35 @@ function drawTest(host){
   clearInterval(timerId);
   timerId=setInterval(()=>{const s=(ts.end-Date.now())/1000,el=$("#tTimer");if(el){el.textContent=fmtTime(s);el.classList.toggle("low",s<60)}if(s<=0)finishTest()},500);
 }
+/* 測驗進行中離開測驗界面的提示 */
+function testActive(){return !!(sess.test&&!sess.test.done)}
+function infoDialog(html,buttons){
+  let d=$("#infoDlg");if(d)d.remove();
+  d=document.createElement("dialog");d.id="infoDlg";d.className="dex-dlg";
+  d.innerHTML=`<div class="stem">${html}</div><div class="row">${buttons.map((b,i)=>`<button type="button" class="btn ${b.primary?"primary":""}" data-i="${i}">${b.label}</button>`).join("")}</div>`;
+  document.body.appendChild(d);
+  d.querySelectorAll("[data-i]").forEach(el=>el.onclick=()=>{d.close();const f=buttons[+el.dataset.i].run;if(f)f()});
+  d.addEventListener("close",()=>d.remove());
+  d.showModal();
+}
+function leaveTestDialog(to){
+  const left=sess.test.ids.length-Object.keys(sess.test.ans).length;
+  infoDialog(`<h3>${L("測驗進行中","Test in progress")}</h3><p>${L("離開測驗界面會<b>結束測驗並立即交卷</b>"+(left?"，未答的 "+left+" 題當作答錯":"")+"。確定要離開嗎？","Leaving the test <b>ends the test and submits it now</b>"+(left?"; the "+left+" unanswered questions count as wrong":"")+". Do you want to leave?")}</p>`,
+    [{label:L("繼續作答","Keep working"),primary:true},{label:L("交卷並離開","Submit and leave"),run:()=>{finishTest();showTab(to,true)}}]);
+}
+if(!window.__mcpLeave){window.__mcpLeave=true;
+  addEventListener("beforeunload",e=>{if(testActive()){e.preventDefault();e.returnValue=""}});
+  document.addEventListener("visibilitychange",()=>{
+    if(!testActive())return;
+    const ts=sess.test;
+    if(document.visibilityState==="hidden"){ts.away=(ts.away||0)+1;if(ts.away>=2)finishTest();return}
+    if(ts.away===1)infoDialog(`<h3>${L("你剛才離開了測驗頁面","You left the test page")}</h3><p>${L("測驗期間請不要切換到其他分頁或程式。<b>再離開一次便會結束測驗並自動交卷。</b>","Do not switch to other tabs or apps during the test. <b>If you leave again, the test ends and is submitted automatically.</b>")}</p>`,[{label:L("繼續作答","Keep working"),primary:true}]);
+    else if(ts.done&&TAB==="test")renderTest();
+  });
+}
 function finishTest(){
   const ts=sess.test;if(!ts||ts.done)return;clearInterval(timerId);
-  ts.done=true;ts.finished=Date.now();
+  ts.done=true;ts.finished=Date.now();ts.autoLeft=(ts.away||0)>=2;
   record(ts.ids.map(id=>attemptRow(QMAP[id],ts.ans[id]==null?null:ts.ans[id],"test",{testId:ts.id})));
   if(TAB==="test")renderTest();
 }
@@ -711,7 +741,7 @@ function drawTestResult(host){
   const ts=sess.test,qs=ts.ids.map(id=>QMAP[id]);
   const ok=qs.filter(q=>ts.ans[q.id]===q._ans).length;
   const byTp=[...new Set(qs.map(q=>q.unit+":"+q.topic))].sort().map(k=>{const a=qs.filter(q=>q.unit+":"+q.topic===k);return[k,a.filter(q=>ts.ans[q.id]===q._ans).length,a.length]});
-  host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗結果","TEST RESULT")}</div><h2>${L("得分 "+ok+" / "+qs.length,"Score "+ok+" / "+qs.length)}（${pct(ok,qs.length)}）</h2></div>
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗結果","TEST RESULT")}</div><h2>${L("得分 "+ok+" / "+qs.length,"Score "+ok+" / "+qs.length)}（${pct(ok,qs.length)}）</h2>${ts.autoLeft?`<p class="note warn small">${L("你在測驗期間兩次離開測驗頁面，測驗已自動結束並交卷。","You left the test page twice, so the test ended and was submitted automatically.")}</p>`:""}</div>
   <div class="card"><div class="grid3">${byTp.map(([k,a,b])=>`<div class="stat"><div class="k">${esc(topicName(...k.split(":")))}</div><div class="v">${a} / ${b}</div></div>`).join("")}</div>
     <div class="row"><button class="btn" id="tNew">${L("新的測驗","New test")}</button>${qs.some(q=>ts.ans[q.id]!==q._ans)?`<button class="btn primary" id="tRedo">${L("練習答錯的題目","Practise the wrong ones")}</button>`:""}</div></div>
   <div class="card"><h3>${L("逐題檢討","Review")}</h3><div style="display:grid;gap:28px">${qs.map((q,i)=>qHTML(q,"Q"+(i+1),{chosen:ts.ans[q.id],reveal:true})).join("")}</div></div>`;
