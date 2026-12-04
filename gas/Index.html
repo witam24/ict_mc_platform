@@ -1475,7 +1475,8 @@ function renderTeacherCore(){
     return;
   }
   const R={};(teacherData.u||[]).forEach(p=>R[String(p.email).toLowerCase()]=p);
-  const all=teacherData.a.map(a=>{const p=R[String(a.email).toLowerCase()];return p?{...a,name:p.name||"",cls:p.cls||a.cls,no:p.no||a.no}:{...a,name:""}});
+  /* 教師帳戶（firebase-config.js 的 teacherEmails）的作答不計入統計 */
+  const all=teacherData.a.filter(a=>!FB_TEACHERS.includes(String(a.email).toLowerCase())).map(a=>{const p=R[String(a.email).toLowerCase()];return p?{...a,name:p.name||"",cls:p.cls||a.cls,no:p.no||a.no}:{...a,name:""}});
   const classes=[...new Set(all.map(a=>a.cls).filter(Boolean))].sort();
   const fc=pref.get("tcCls")||"",ft=pref.get("tcTopic")||"",fm=pref.get("tcMode")||"";
   const A=all.filter(a=>(!fc||a.cls===fc)&&(!ft||(a.unit+":"+a.topic)===ft)&&(!fm||a.mode===fm));
@@ -1485,7 +1486,7 @@ function renderTeacherCore(){
   const ok=A.filter(a=>a.correct).length;
   const opt=(v,t,cur)=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(t)}</option>`;
   host.innerHTML=`<div class="bench-head"><div class="tag">${L("教師統計","TEACHER VIEW")}</div><h2>${L("全班作答分析","Class results")}</h2>
-    <p class="goal">${L("題目按答對率由低至高排列。按「查看」可看題目及各選項的解釋。","Questions are sorted from lowest to highest accuracy. Press View to see the question and option explanations.")}</p></div>
+    <p class="goal">${L("題目按答對率由低至高排列。按「查看」可看題目及各選項的解釋。統計不包括教師帳戶的作答。","Questions are sorted from lowest to highest accuracy. Press View to see the question and option explanations. Teacher accounts are not counted.")}</p></div>
   <div class="card"><div class="row filters">
     <label>${L("班別","Class")} <select id="fCls">${opt("",L("全部","All"),fc)}${classes.map(c=>opt(c,c,fc)).join("")}</select></label>
     <label>${L("課題","Topic")} <select id="fTopic">${opt("",L("全部","All"),ft)}${unitsWithQ().map(u=>`<optgroup label="${esc(T(UNITS[u]))}">${Object.keys(UNITS[u].topics).map(t=>opt(u+":"+t,topicName(u,t),ft)).join("")}</optgroup>`).join("")}</select></label>
