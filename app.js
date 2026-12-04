@@ -47,6 +47,8 @@ const LocalStore={
   async allUsers(){const p=await this.getProfile();return[{uid:"demo",email:"demo@school.edu.hk",...p}]},
   async saveBoard(u,d){pref.set("board",JSON.stringify({...JSON.parse(pref.get("board")||"{}"),...d}))},
   async getMyBoard(){return JSON.parse(pref.get("board")||"null")},
+  stamp(){return Date.now()},
+  async getAllBoard(){const d=JSON.parse(pref.get("board")||"null");return d?[{email:"demo@school.edu.hk",...d}]:[]},
   async getBoard(field){const d=JSON.parse(pref.get("board")||"null");return d&&d[field]?[{email:"demo@school.edu.hk",...d}]:[]}
 };
 
@@ -122,6 +124,8 @@ const FbStore={
   /* 排行榜：每個學生一份摘要（board/{電郵}），任何已登入的學校帳戶都可讀取，學生只可寫入自己的一份 */
   async saveBoard(u,d){await this.db.collection("board").doc(u.email).set(d,{merge:true})},
   async getMyBoard(u){const d=await this.db.collection("board").doc(u.email).get();return d.exists?d.data():null},
+  stamp(){return firebase.firestore.FieldValue.serverTimestamp()},
+  async getAllBoard(){const q=await this.db.collection("board").get();const out=[];q.forEach(d=>out.push({email:d.id,...d.data()}));return out},
   async getBoard(field){const q=await this.db.collection("board").orderBy(field,"desc").limit(20).get();const out=[];q.forEach(d=>out.push({email:d.id,...d.data()}));return out}
 };
 const fbReady=()=>!!(FB.config&&FB.config.apiKey&&window.firebase);
@@ -143,7 +147,7 @@ function boardStats(){
 function syncBoard(){
   if(!S||!S.saveBoard||!USER||USER.teacher||!PROFILE)return;
   const b=boardStats();
-  const d={name:PROFILE.name||"",cls:PROFILE.cls||"",nick:NICK||"",total:b.total,updated:Date.now()};d[b.wk.key]=b.week;
+  const d={name:PROFILE.name||"",cls:PROFILE.cls||"",total:b.total,updated:Date.now()};d[b.wk.key]=b.week;   /* 暱稱只由 saveNick 寫入 */
   return S.saveBoard(USER,d).catch(e=>console.error("排行榜未能更新",e));
 }
 
@@ -201,7 +205,7 @@ function toastMsg(msg){const d=document.createElement("div");d.className="toast"
 addEventListener("online",()=>flushPending());
 
 /* ---------- 狀態 ---------- */
-let S=null,USER=null,PROFILE=null,NICK="",MINE=[],LANG=pref.get("lang")==="en"?"en":"zh",TAB=pref.get("tab")||"practice";
+let S=null,USER=null,PROFILE=null,NICK="",NICK_AT=0,NICK_BANNED=false,MINE=[],LANG=pref.get("lang")==="en"?"en":"zh",TAB=pref.get("tab")||"practice";
 let bootError="",loginError="";
 const sess={practice:null,test:null};   /* 進行中的練習及測驗 */
 let teacherData=null,boardCache={};
@@ -701,29 +705,42 @@ function teacherNameClash(v){
   return Object.values(boardCache||{}).some(rows=>(rows||[]).some(r=>r.email!==USER.email&&r.name&&r.name.replace(/\s/g,"")===n));
 }
 
+const NICK_GAP=3*86400e3;   /* 每 3 日只可更改一次暱稱 */
 function openProfile(){
-  const can=!!(S.saveBoard&&PROFILE&&!USER.teacher),me=boardStats();
+  const me=boardStats(),fmtDT=t=>{const d=new Date(t+8*3600e3);return d.getUTCFullYear()+"/"+(d.getUTCMonth()+1)+"/"+d.getUTCDate()+" "+String(d.getUTCHours()).padStart(2,"0")+":"+String(d.getUTCMinutes()).padStart(2,"0")};
+  const eligible=!!(S.saveBoard&&PROFILE&&!USER.teacher),nextAt=NICK_AT?NICK_AT+NICK_GAP:0,wait=nextAt>Date.now();
+  const can=eligible&&!NICK_BANNED&&!wait;
   const row=(k,v)=>`<tr><th>${k}</th><td>${esc(v||"—")}</td></tr>`;
   infoDialog(`<h3>${L("個人資料","Profile")}</h3>
     <table class="kv">${row(L("姓名","Name"),PROFILE&&PROFILE.name)}${row(L("班別","Class"),PROFILE&&PROFILE.cls)}${row(L("學號","Class no."),PROFILE&&PROFILE.no)}${row(L("電郵","Email"),USER.email)}${row(L("圖鑑已收集","Collected"),me.total+" / "+QB.length)}</table>
     <p class="small muted">${L("姓名、班別及學號由老師的學生名單提供，如有錯誤請通知老師。","Your name, class and number come from your teacher's class list. Tell your teacher if anything is wrong.")}</p>
+    ${eligible&&!can?`<label class="nick"><b>${L("排行榜暱稱","Leaderboard nickname")}</b><input value="${esc(NICK)}" placeholder="${esc(PROFILE.name||"")}" disabled></label>
+      <p class="note warn small">${NICK_BANNED?L("老師已取消你設定暱稱的權限，排行榜會顯示你的姓名。如有疑問，請聯絡老師。","Your teacher has turned off nickname changes for you, so the leaderboard shows your name. Ask your teacher if you have questions."):L("你在 "+fmtDT(NICK_AT)+" 更改了暱稱。每 3 日只可以更改一次，下次可於 "+fmtDT(nextAt)+" 之後再更改。","You changed your nickname at "+fmtDT(NICK_AT)+". You can change it once every 3 days; next change after "+fmtDT(nextAt)+".")}</p>`:""}
     ${can?`<label class="nick"><b>${L("排行榜暱稱","Leaderboard nickname")}</b><input id="nickIn" maxlength="12" value="${esc(NICK)}" placeholder="${esc(PROFILE.name||"")}"></label>
-    <ul class="small muted nickrules">${L("<li>設定後，排行榜會顯示暱稱而不是姓名；留空則顯示姓名。</li><li>最多 12 個字，只可以使用中文、英文字母、數字、空格及表情符號。</li><li>不可以包含粗言穢語、侮辱或歧視字詞、網址、電話號碼。</li><li>不可以冒認老師或其他同學。</li><li>老師可以看到暱稱屬於哪位同學，並會清除不當暱稱。</li>","<li>Once set, the leaderboard shows your nickname instead of your name; leave it empty to show your name.</li><li>Up to 12 characters: letters, Chinese characters, digits, spaces and emoji only.</li><li>No rude, insulting or discriminatory words, links or phone numbers.</li><li>Do not pretend to be a teacher or another student.</li><li>Your teacher can see whose nickname it is and will clear inappropriate ones.</li>")}</ul><p class="small" id="nickMsg"></p>`
-      :`<p class="small muted">${USER.teacher?L("教師帳戶不會出現在排行榜。","Teacher accounts are not on the leaderboard."):L("你的帳戶不在學生名單內，暫時未能設定排行榜暱稱。","Your account is not on the class list, so you cannot set a nickname yet.")}</p>`}`,
+    <ul class="small muted nickrules">${L("<li>設定後，排行榜會顯示暱稱而不是姓名；留空則顯示姓名。</li><li>最多 12 個字，只可以使用中文、英文字母、數字、空格及表情符號。</li><li>不可以包含粗言穢語、侮辱或歧視字詞、網址、電話號碼。</li><li>不可以冒認老師或其他同學。</li><li>每 3 日只可以更改一次（包括清除暱稱）。</li><li>老師可以看到暱稱屬於哪位同學，並會清除不當暱稱；如設定不當，老師可以取消你設定暱稱的權限。</li>","<li>Once set, the leaderboard shows your nickname instead of your name; leave it empty to show your name.</li><li>Up to 12 characters: letters, Chinese characters, digits, spaces and emoji only.</li><li>No rude, insulting or discriminatory words, links or phone numbers.</li><li>Do not pretend to be a teacher or another student.</li><li>You can change it once every 3 days (clearing counts as a change).</li><li>Your teacher can see whose nickname it is, will clear inappropriate ones, and can turn off your nickname changes.</li>")}</ul><p class="small" id="nickMsg"></p>`
+      :eligible?"":`<p class="small muted">${USER.teacher?L("教師帳戶不會出現在排行榜。","Teacher accounts are not on the leaderboard."):L("你的帳戶不在學生名單內，暫時未能設定排行榜暱稱。","Your account is not on the class list, so you cannot set a nickname yet.")}</p>`}`,
     can?[{label:L("儲存","Save"),primary:true,keep:true,run:saveNick},{label:L("關閉","Close")}]:[{label:L("關閉","Close"),primary:true}]);
 }
 async function saveNick(){
   const v=$("#nickIn").value.replace(/<[^>]*>/g,"").replace(/[<>&"'`\\]/g,"").replace(/\s+/g," ").trim().slice(0,12),msg=$("#nickMsg");
   const bad=nickProblem(v);
   if(bad){msg.innerHTML=`<span style="color:var(--bad)">${esc(bad)}</span>`;return}
+  if(v===NICK){msg.textContent=L("暱稱沒有改變。","The nickname has not changed.");return}
+  if(!window.confirm(L("儲存後 3 日內不能再更改暱稱。確定使用「"+(v||PROFILE.name)+"」嗎？","You cannot change your nickname again for 3 days. Use “"+(v||PROFILE.name)+"”?")))return;
   msg.textContent=L("儲存中……","Saving…");
   try{
-    const b=boardStats(),d={name:PROFILE.name||"",cls:PROFILE.cls||"",nick:v,total:b.total,updated:Date.now()};d[b.wk.key]=b.week;
-    await S.saveBoard(USER,d);NICK=v;boardCache={};
+    const b=boardStats(),d={name:PROFILE.name||"",cls:PROFILE.cls||"",nick:v,nickAt:S.stamp(),total:b.total,updated:Date.now()};d[b.wk.key]=b.week;
+    await S.saveBoard(USER,d);NICK=v;NICK_AT=Date.now();boardCache={};
     const dl=$("#infoDlg");if(dl)dl.close();
     toast(v?L("已儲存暱稱：「"+v+"」","Nickname saved: "+v):L("已清除暱稱，排行榜會顯示你的姓名。","Nickname cleared; the leaderboard shows your name."));
     if(TAB==="board")renderBoard();
-  }catch(e){msg.textContent=L("未能儲存：","Could not save: ")+(e.code||e.message)}
+  }catch(e){msg.textContent=(e.code==="permission-denied"?L("未能儲存：可能未夠 3 日，或老師已取消你設定暱稱的權限。請重新載入平台查看。","Could not save: it may be less than 3 days since your last change, or your teacher has turned off nickname changes. Reload to check."):L("未能儲存：","Could not save: ")+(e.code||e.message))}
+}
+/* 教師：清除暱稱、取消或恢復設定暱稱的權限 */
+function nickAction(email,act){
+  const d=act==="clear"?{nick:""}:act==="ban"?{nick:"",nickBanned:true}:{nickBanned:false};
+  return S.saveBoard({email},d).then(()=>{boardCache={};toast(act==="clear"?L("已清除該同學的暱稱。","Nickname cleared."):act==="ban"?L("已清除暱稱，並取消該同學設定暱稱的權限。","Nickname cleared and nickname changes turned off."):L("已恢復該同學設定暱稱的權限。","Nickname changes turned back on."))})
+    .catch(e=>toast(L("未能更改：","Could not change: ")+(e.code||e.message)));
 }
 
 /* ========== 排行榜 ========== */
@@ -749,12 +766,10 @@ function renderBoard(){
     card.innerHTML=`<table class="board"><thead><tr><th>${L("名次","Rank")}</th><th>${L("班別","Class")}</th><th>${L("姓名","Name")}</th><th class="num">${kind==="week"?L("本週完成","This week"):L("已完成","Completed")}</th></tr></thead><tbody>${rows.map((r,i)=>{
       const v=r[field]||0;if(v!==prev){rank=i+1;prev=v}
       const medal=rank<=3?["🥇","🥈","🥉"][rank-1]+" ":"";
-      const nm=r.nick?(USER.teacher?esc(r.nick)+` <span class="muted small">（${esc(r.name||"")}）</span> <button type="button" class="linkbtn" data-clearnick="${esc(r.email)}">${L("清除暱稱","Clear")}</button>`:esc(r.nick)):esc(r.name||"");
+      const nm=r.nick?(USER.teacher?esc(r.nick)+` <span class="muted small">（${esc(r.name||"")}）</span> <button type="button" class="linkbtn" data-nickact="clear" data-em="${esc(r.email)}">${L("清除暱稱","Clear")}</button> <button type="button" class="linkbtn" data-nickact="ban" data-em="${esc(r.email)}">${L("取消權限","Turn off")}</button>`:esc(r.nick)):esc(r.name||"");
       return`<tr class="${r.email===USER.email?"me":""}"><td>${medal}${rank}</td><td>${esc(r.cls||"")}</td><td>${nm}</td><td class="num">${v}</td></tr>`}).join("")}</tbody></table>
       <p class="small muted">${L("只顯示首 20 名；同分時較早達到的排前。有設定暱稱的同學會顯示暱稱（按頁頂自己的名字可設定）。","Top 20 only; on a tie, whoever got there first ranks higher. Students with a nickname appear by nickname (press your name at the top to set one).")}</p>`;
-    card.querySelectorAll("[data-clearnick]").forEach(b=>b.onclick=()=>{
-      S.saveBoard({email:b.dataset.clearnick},{nick:""}).then(()=>{boardCache={};toast(L("已清除該同學的暱稱。","Nickname cleared."));renderBoard()}).catch(e=>toast(L("未能清除：","Could not clear: ")+(e.code||e.message)));
-    });
+    card.querySelectorAll("[data-nickact]").forEach(b=>b.onclick=()=>nickAction(b.dataset.em,b.dataset.nickact).then(()=>renderBoard()));
   };
   if(boardCache[field]){draw(boardCache[field]);return}
   S.getBoard(field).then(rows=>{boardCache[field]=rows;if(TAB==="board")draw(rows)})
@@ -784,6 +799,30 @@ function renderProgress(){
 function renderTeacher(){
   renderTeacherCore();
   if(teacherData&&S.saveRoster)rosterCard();
+  if(teacherData&&S.getAllBoard&&S.mode!=="demo")nickCard();
+}
+/* 教師：暱稱管理（列出已設定暱稱或已取消權限的學生；可搜尋全部學生） */
+function nickCard(){
+  const host=$("#tab-teacher"),card=document.createElement("div");card.className="card";
+  card.innerHTML=`<h3>${L("暱稱管理","Nicknames")}</h3><p class="small muted">${L("列出已設定暱稱或已被取消權限的學生。輸入姓名、班別或電郵可搜尋其他學生。學生每 3 日只可更改一次暱稱。","Students with a nickname or with nickname changes turned off. Search by name, class or email to find others. Students can change their nickname once every 3 days.")}</p>
+    <input type="search" id="nkQ" placeholder="${L("搜尋學生","Search students")}" style="font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:8px;max-width:18rem">
+    <div id="nkList"><p class="loading">${L("載入中……","Loading…")}</p></div>`;
+  host.appendChild(card);
+  let all=[];
+  const draw=()=>{
+    const q=$("#nkQ").value.trim().toLowerCase();
+    const rows=all.filter(r=>q?((r.name||"")+(r.cls||"")+r.email+(r.nick||"")).toLowerCase().includes(q):(r.nick||r.nickBanned)).sort((a,b)=>(a.cls||"").localeCompare(b.cls||"")||(a.name||"").localeCompare(b.name||""));
+    $("#nkList").innerHTML=rows.length?`<div class="tablewrap"><table><thead><tr><th>${L("班別","Class")}</th><th>${L("姓名","Name")}</th><th>${L("暱稱","Nickname")}</th><th>${L("權限","Status")}</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.cls||"")}</td><td>${esc(r.name||"")}</td><td>${esc(r.nick||"—")}</td><td>${r.nickBanned?`<span style="color:var(--bad)">${L("已取消","Off")}</span>`:L("可設定","On")}</td><td>
+      ${r.nick?`<button type="button" class="linkbtn" data-nk="clear" data-em="${esc(r.email)}">${L("清除暱稱","Clear")}</button> `:""}
+      ${r.nickBanned?`<button type="button" class="linkbtn" data-nk="unban" data-em="${esc(r.email)}">${L("恢復權限","Turn on")}</button>`:`<button type="button" class="linkbtn" data-nk="ban" data-em="${esc(r.email)}">${L("取消權限","Turn off")}</button>`}</td></tr>`).join("")}</tbody></table></div>`
+      :`<p class="muted small">${q?L("找不到符合的學生。","No matching students."):L("目前沒有學生設定暱稱。","No student has set a nickname.")}</p>`;
+    $("#nkList").querySelectorAll("[data-nk]").forEach(b=>b.onclick=()=>{
+      if(b.dataset.nk==="ban"&&!window.confirm(L("清除這位同學的暱稱並取消設定暱稱的權限？","Clear this student's nickname and turn off nickname changes?")))return;
+      nickAction(b.dataset.em,b.dataset.nk).then(load);
+    });
+  };
+  const load=()=>S.getAllBoard().then(r=>{all=r;draw()}).catch(e=>{$("#nkList").innerHTML=`<p class="verdict no">${L("未能讀取","Could not load")}<small>${esc(e.code||e.message)}</small></p>`});
+  $("#nkQ").oninput=draw;load();
 }
 function renderTeacherCore(){
   const host=$("#tab-teacher");
@@ -856,7 +895,7 @@ showTab(TAB,false);
 async function afterLogin(){
   try{
     PROFILE=await S.getProfile(USER);MINE=await S.myAttempts(USER);
-    if(S.getMyBoard){try{const mb=await S.getMyBoard(USER);NICK=(mb&&mb.nick)||""}catch(e){}}
+    if(S.getMyBoard){try{const mb=await S.getMyBoard(USER)||{};NICK=mb.nick||"";NICK_BANNED=!!mb.nickBanned;NICK_AT=mb.nickAt?(mb.nickAt.toMillis?mb.nickAt.toMillis():+mb.nickAt):0}catch(e){}}
     const pend=qLoad().filter(p=>!MINE.some(m=>sameRow(m,p)));qSave(pend);MINE.push(...pend);
     restoreTestState();
     if(pend.length)flushPending();else syncBoard();

@@ -28,14 +28,34 @@ service cloud.firestore {
     }
 
     // 排行榜摘要：所有學校帳戶都可讀取；學生只可寫入自己的一份，教師可修改或刪除
+    // 暱稱：每 3 日只可更改一次（nickAt 記錄上次更改的伺服器時間）；教師可設 nickBanned 取消學生設定暱稱的權限
     match /board/{email} {
       allow read: if signedIn();
-      allow write: if isTeacher()
-        || (signedIn() && email == me()
-            && request.resource.data.total is int
-            && request.resource.data.total <= 2000
-            && (!('nick' in request.resource.data)
-                || (request.resource.data.nick is string && request.resource.data.nick.size() <= 12)));
+      allow write: if isTeacher();
+      allow create: if signedIn() && email == me() && boardBasicsOk()
+        && request.resource.data.get('nickBanned', false) == false
+        && (request.resource.data.get('nick', '') == '' && !('nickAt' in request.resource.data)
+            || nickValueOk() && request.resource.data.nickAt == request.time);
+      allow update: if signedIn() && email == me() && boardBasicsOk()
+        && request.resource.data.get('nickBanned', false) == resource.data.get('nickBanned', false)
+        && (
+          // 暱稱沒有改變：nickAt 亦不可改變
+          (request.resource.data.get('nick', '') == resource.data.get('nick', '')
+            && request.resource.data.get('nickAt', null) == resource.data.get('nickAt', null))
+          // 暱稱有改變：未被取消權限、距離上次更改最少 3 日
+          || (request.resource.data.get('nick', '') != resource.data.get('nick', '')
+            && resource.data.get('nickBanned', false) == false
+            && nickValueOk()
+            && request.resource.data.nickAt == request.time
+            && (resource.data.get('nickAt', null) == null
+                || request.time > resource.data.nickAt + duration.value(3, 'd')))
+        );
+    }
+    function boardBasicsOk() {
+      return request.resource.data.total is int && request.resource.data.total <= 2000;
+    }
+    function nickValueOk() {
+      return request.resource.data.nick is string && request.resource.data.nick.size() <= 12;
     }
 
     // 作答紀錄：每個學生一份文件，只可讀寫自己的；教師可讀取全部
