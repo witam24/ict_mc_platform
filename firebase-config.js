@@ -9,7 +9,7 @@ window.FIREBASE_SETUP = {
     projectId: "ictmc-platform",
     storageBucket: "ictmc-platform.firebasestorage.app",
     messagingSenderId: "103234865951",
-    appId: "1:103234865951:web:c3a61aa6625c0fbd86be2a"
+    appId: "1:103234865951:web:c3a61aa6625c0fbd86be2a",
     measurementId: "G-YJC20R2P1K"
   },
   // 學校 Google 帳戶的網域（電郵 @ 後面的部分）
