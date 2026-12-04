@@ -720,16 +720,23 @@ const FbStore={
   async init(){
     firebase.initializeApp(FB.config);
     this.auth=firebase.auth();this.db=firebase.firestore();
-    try{await this.auth.getRedirectResult()}catch(e){loginError=e.code||e.message}
+    try{await this.auth.getRedirectResult()}catch(e){loginError=/initial state|missing-initial-state/i.test(String(e.code)+String(e.message))?(LANG==="zh"?"登入未能完成（瀏覽器分隔了儲存空間）。請再按一次登入；如仍不成功，請用 Safari 或 Chrome 直接開啟平台網址並允許彈出式視窗。":"Sign-in could not finish (the browser partitions storage). Tap sign in again; if it still fails, open the platform address directly in Safari or Chrome and allow pop-ups."):(e.code||e.message)}
     const u=await new Promise(res=>{const off=this.auth.onAuthStateChanged(x=>{off();res(x)})});
     return this._wrap(u);
   },
   async signIn(){
     const p=new firebase.auth.GoogleAuthProvider();
     p.setCustomParameters({hd:FB_DOMAIN,prompt:"select_account"});
+    /* 網頁與 authDomain 不同網域（例如 GitHub Pages）時，iPhone／iPad 的瀏覽器會分隔儲存空間，
+       轉址登入（signInWithRedirect）會出現 missing initial state，所以只用彈出視窗；同網域時才可轉址。 */
+    const sameOrigin=location.hostname===FB.config.authDomain;
+    const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
     try{const r=await this.auth.signInWithPopup(p);return this._wrap(r.user)}
     catch(e){
-      if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){await this.auth.signInWithRedirect(p);return null}
+      if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){
+        if(sameOrigin||!ios){await this.auth.signInWithRedirect(p);return null}
+        throw{code:LANG==="zh"?"瀏覽器阻擋了登入視窗。請用 Safari 或 Chrome 直接開啟平台網址（不要在 Classroom、WhatsApp 等程式內開啟），在瀏覽器設定允許彈出式視窗，然後再按登入。":"The browser blocked the sign-in window. Open the platform address directly in Safari or Chrome (not inside Classroom, WhatsApp, etc.), allow pop-ups in the browser settings, then sign in again."};
+      }
       if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")return null;
       throw e;
     }
