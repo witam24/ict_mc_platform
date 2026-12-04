@@ -4,12 +4,12 @@
    config 留空（apiKey 為空字串）時，平台會以示範模式運作。 */
 window.FIREBASE_SETUP = {
   config: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
+    apiKey: "AIzaSyBqfGCQkmNZd41xjUAxc8PrtaUVzcXRre",
+    authDomain: "ictmc-platform.firebaseapp.com",
+    projectId: "ictmc-platform",
+    storageBucket: "ictmc-platform.firebasestorage.app",
+    messagingSenderId: "103234865951",
+    appId: "1:103234865951:web:c3a61aa6625c0fbd86be2a"
   },
   // 學校 Google 帳戶的網域（電郵 @ 後面的部分）
   schoolDomain: "qmss.edu.hk",
