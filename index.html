@@ -50,7 +50,7 @@ a{color:var(--accent)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .cite{color:var(--muted);font-size:.8rem;white-space:nowrap}
-.cite.orig{color:#C2410C;font-weight:600}
+.cite.orig{color:#C2410C;font-weight:600;white-space:normal}
 .muted{color:var(--muted)}
 .small{font-size:.875rem}
 [hidden]{display:none!important}
@@ -109,7 +109,7 @@ td pre{margin:0;font-family:var(--f-mono);font-size:.85rem;white-space:pre-wrap;
 
 /* task list layout (left list + main) */
 .tasks{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:16px;align-items:start}
-.tlist{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;gap:2px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 64px)}
+.tlist{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;gap:2px;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,50px) + 14px)}
 .tlist button{display:grid;grid-template-columns:1.8rem minmax(0,1fr) 1.2rem;gap:6px;align-items:center;text-align:left;border:0;background:none;border-radius:8px;padding:7px 8px;cursor:pointer}
 .tlist button:hover{background:var(--sunk)}
 .tlist button.cur{background:var(--accent-soft)}
@@ -198,7 +198,9 @@ pre.code .ln.cur{background:var(--code-cur);box-shadow:inset 3px 0 0 #E8D44D}
 .trace tr.now td{background:var(--warn-soft)}
 
 /* quiz */
-.mcq{display:grid;gap:12px}
+.mcq{display:grid;gap:12px;min-width:0}
+.mcq>*,.tq,.tq>*,.card>div{min-width:0}
+.stem code,.stmts code,.opt code:not(.blk){overflow-wrap:anywhere;word-break:break-word}
 .opts{display:grid;gap:8px}
 .opt{display:grid;grid-template-columns:auto 1fr;gap:10px;text-align:left;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:.95rem;align-items:start}
 .opt .lt{font-family:var(--f-mono);font-weight:700}
@@ -208,11 +210,14 @@ pre.code .ln.cur{background:var(--code-cur);box-shadow:inset 3px 0 0 #E8D44D}
 .opt:disabled{cursor:default;color:var(--ink)}
 .score{font-family:var(--f-mono);font-weight:600}
 footer{margin-top:32px;font-size:.85rem;color:var(--muted);display:grid;gap:8px}
+@media (max-width:1024px) and (pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}}
+button,label,.opt,a,[data-dex],[data-go]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (hover:none){pre.code.pick .ln:hover{background:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 
 /* ===== page-specific: MC platform ===== */
 nav.tabs.stuck{box-shadow:0 6px 12px -8px rgba(24,33,43,.25)}
-section.tab>*{scroll-margin-top:64px}
+section.tab>*{scroll-margin-top:calc(var(--navh,50px) + 14px)}
 .who{font-size:.85rem;color:var(--muted);max-width:22rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pick{border:0;padding:0;margin:0;display:grid;gap:6px;min-width:0}
 .pick legend{font-size:.75rem;letter-spacing:.08em;font-weight:700;color:var(--muted);padding:0;margin-bottom:6px}
@@ -236,9 +241,10 @@ pre.code.qcode .ln{white-space:pre-wrap;overflow-wrap:anywhere}
 .stat{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .stat .k{font-size:.8rem;color:var(--muted);font-weight:700}
 .stat .v{font-family:var(--f-mono);font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums}
-.testbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:4;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;box-shadow:0 6px 12px -10px rgba(24,33,43,.35)}
+.testbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--navh,50px));z-index:4;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;box-shadow:0 6px 12px -10px rgba(24,33,43,.35)}
 .testbar #tNavBtn{margin-left:auto}
-.tnav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--line);max-height:40vh;overflow:auto}
+@media (max-width:480px){.testbar{gap:8px;padding:8px 10px}.testbar .timer{font-size:1.1rem}.testbar .btn{padding:6px 10px}.tnav button{width:2.6rem;height:2.4rem}}
+.tnav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--line);max-height:40vh;max-height:40dvh;overflow:auto}
 .tnav button{width:2.4rem;height:2.1rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-family:var(--f-mono);font-size:.85rem;cursor:pointer;color:var(--ink)}
 .tnav button.done{background:var(--accent-soft);border-color:var(--accent)}
 .tnav button.flag{box-shadow:inset 0 -4px 0 var(--warn);border-color:var(--warn)}
@@ -246,7 +252,7 @@ pre.code.qcode .ln{white-space:pre-wrap;overflow-wrap:anywhere}
 .tnav-key i{display:inline-block;width:14px;height:12px;border:1px solid var(--line);border-radius:3px;background:var(--surface);margin-left:6px}
 .tnav-key i.k-done{background:var(--accent-soft);border-color:var(--accent)}
 .tnav-key i.k-flag{box-shadow:inset 0 -3px 0 var(--warn);border-color:var(--warn)}
-.tq{display:grid;gap:8px;scroll-margin-top:140px}
+.tq{display:grid;gap:8px;scroll-margin-top:calc(var(--navh,50px) + 110px)}
 .flag{justify-self:start;border:1px dashed var(--line);border-radius:999px;background:none;padding:4px 12px;font-size:.85rem;color:var(--muted);cursor:pointer}
 .flag[aria-pressed="true"]{border-style:solid;border-color:var(--warn);color:var(--warn);background:var(--warn-soft);font-weight:700}
 .timer{font-family:var(--f-mono);font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums}
@@ -295,7 +301,7 @@ table.board tr.me td{background:var(--accent-soft);font-weight:700}
 .tile.unk{background:var(--sunk);border-style:dashed}
 .tile .no b.tried{font-family:var(--f-body);font-weight:500;color:var(--muted)}
 .tile.unk .qm{font-family:var(--f-display);font-size:2rem;font-weight:900;color:var(--line);text-align:center;line-height:1.2}
-dialog.dex-dlg{width:min(780px,calc(100vw - 32px));max-height:calc(100vh - 48px);border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:20px;display:grid;gap:14px}
+dialog.dex-dlg{width:min(780px,calc(100vw - 32px));max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);padding:20px;display:grid;gap:14px}
 dialog.dex-dlg:not([open]){display:none}
 dialog.dex-dlg::backdrop{background:rgba(13,19,23,.55)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:60;background:var(--bad);color:#fff;padding:10px 16px;border-radius:10px;max-width:90vw;font-size:.9rem}
@@ -307,10 +313,10 @@ dialog.dex-dlg::backdrop{background:rgba(13,19,23,.55)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261204q"></script>
-<script src="questions-c.js?v=20261204q"></script>
-<script src="questions-d.js?v=20261204q"></script>
-<script src="questions-dse.js?v=20261204q"></script>
-<script src="app.js?v=20261204q"></script>
+<script src="firebase-config.js?v=20261204r"></script>
+<script src="questions-c.js?v=20261204r"></script>
+<script src="questions-d.js?v=20261204r"></script>
+<script src="questions-dse.js?v=20261204r"></script>
+<script src="app.js?v=20261204r"></script>
 </body>
 </html>

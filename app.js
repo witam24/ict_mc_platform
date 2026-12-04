@@ -346,6 +346,9 @@ if(USER.teacher)TABS.push(["teacher",L("教師統計","Teacher view")]);
 if(!TABS.some(t=>t[0]===TAB))TAB="practice";
 frame(`<nav class="tabs" role="tablist" aria-label="${L("功能","Sections")}">${TABS.map((t,i)=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===TAB}"><span class="n">${i+1}</span>${t[1]}</button>`).join("")}</nav>
 <main>${notInRoster?`<p class="note warn small">${L("學生名單中找不到你的帳戶（"+esc(USER.email)+"）。你仍可以練習，紀錄亦會儲存，但請通知老師把你加入名單。","Your account ("+esc(USER.email)+") is not on the class list. You can still practise and your answers are saved, but please ask your teacher to add you.")}</p>`:""}${TABS.map(t=>`<section class="tab" id="tab-${t[0]}" role="tabpanel" ${t[0]===TAB?"":"hidden"}></section>`).join("")}</main>`);
+{/* 分頁列在手機會分兩行：記錄實際高度，令測驗計時列等黏附元素不會被遮蓋 */
+  const nv=$("nav.tabs"),setH=()=>document.documentElement.style.setProperty("--navh",nv.offsetHeight+"px");setH();
+  if(window.ResizeObserver)new ResizeObserver(setH).observe(nv);else addEventListener("resize",setH);}
 $$("nav.tabs button").forEach(b=>b.addEventListener("click",()=>{
   const to=b.dataset.tab;
   if(testActive()&&to!=="test"){leaveTestDialog(to);return}
@@ -532,7 +535,7 @@ function drawTest(host){
   $("#tNavBtn").onclick=()=>{const nav=$("#tNav"),open=nav.hidden;nav.hidden=!open;pref.set("tNavOpen",open?"1":"0");$("#tNavBtn").setAttribute("aria-expanded",String(open));$("#tNavBtn").innerHTML=L("題號","Questions")+" "+(open?"▴":"▾")};
   host.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{
     const el=$("#tq"+b.dataset.go),bar=host.querySelector(".testbar");
-    window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-bar.offsetHeight-70,behavior:"smooth"});
+    const nh=($("nav.tabs")||{}).offsetHeight||50;window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-bar.offsetHeight-nh-16,behavior:"smooth"});
     if(!matchMedia("(min-width:700px)").matches){$("#tNav").hidden=true;pref.set("tNavOpen","0");$("#tNavBtn").setAttribute("aria-expanded","false");$("#tNavBtn").innerHTML=L("題號","Questions")+" ▾"}
   });
   host.querySelectorAll("[data-flag]").forEach(b=>b.onclick=()=>{const id=b.dataset.flag;ts.flags[id]=!ts.flags[id];if(!ts.flags[id])delete ts.flags[id];b.setAttribute("aria-pressed",String(!!ts.flags[id]));count()});
