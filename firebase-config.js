@@ -4,7 +4,7 @@
    config 留空（apiKey 為空字串）時，平台會以示範模式運作。 */
 window.FIREBASE_SETUP = {
   config: {
-    apiKey: "AIzaSyBqfGCQkmNZd41xjUAxc8PrtaUVzcXRre",
+    apiKey: "AIzaSyBqfGCQkmNZd41xjUAxc8PrtaUVzcXRreE",
     authDomain: "ictmc-platform.firebaseapp.com",
     projectId: "ictmc-platform",
     storageBucket: "ictmc-platform.firebasestorage.app",
