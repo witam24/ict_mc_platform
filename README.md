@@ -2,9 +2,10 @@
 
 高中 ICT 多項選擇題練習平台，以 **Google Apps Script** 運作：學生用學校 Google 帳戶開啟連結即可使用，作答紀錄存於教師雲端硬碟內的 Google 試算表，教師可以看全班的答對率及各選項的分佈。
 
-目前題庫：**247 題**，不分難度，中英對照。
-- **必修 C 互聯網及其應用，121 題**（C(a) 39、C(b) 21、C(c) 15、C(d) 46）
-- **必修 D 計算思維與程式編寫，126 題**（D(a) 13、D(b) 48、D(c) 36、D(d) 29）：程式以 Python 為主，「重複…直至」等題目用公開試式偽代碼；不涉及嵌套循環、break、try-except 等課程以外的內容。所有追蹤及輸出題的答案已實際執行程式核對（見 `tools/build_d.py`）。
+目前題庫：**292 題**，不分難度，中英對照。
+- **必修 C 互聯網及其應用，128 題**（C(a) 42、C(b) 22、C(c) 16、C(d) 48）
+- **必修 D 計算思維與程式編寫，135 題**（D(a) 14、D(b) 56、D(c) 36、D(d) 29）：程式以 Python 為主，「重複…直至」等題目用公開試式偽代碼；不涉及嵌套循環、break、try-except 等課程以外的內容。所有追蹤及輸出題的答案已實際執行程式核對（見 `tools/build_d.py`）。
+- **DSE 原題，29 題**（必修 C 15、必修 D 14）：2012–2025 年卷一甲部答對率低於 50% 的原題，不作改寫，題目旁顯示「DSE 原題」及當年答對率（2014 年沒有答對率資料，不包括在內）。由 `tools/build_dse.py` 產生 `questions-dse.js`。
 
 題目參考課程學習重點、教科書，以及卷一甲部和卷一乙部的考核內容。每個選項都是「必定正確」或「必定錯誤」，錯誤選項以公開試常見錯誤概念設計，並避免正確答案總是最長的選項。
 
@@ -32,7 +33,7 @@
 | `gas/Code.gs` | （備用）**貼到 Apps Script**：伺服器端程式；**需要修改**學校網域及教師電郵 |
 | `gas/Index.html` | （備用）**貼到 Apps Script**：整個網頁（已合併樣式、題庫及程式） |
 | `gas/appsscript.json` | Apps Script 專案設定（可選） |
-| `index.html`、`app.js`、`questions-c.js`、`questions-d.js` | 網頁本身。`firebase-config.js` 已填寫時以 Firebase 運作；未填寫時以**示範模式**運作（不用登入，紀錄只存於該瀏覽器） |
+| `index.html`、`app.js`、`questions-c.js`、`questions-d.js`、`questions-dse.js` | 網頁本身。`firebase-config.js` 已填寫時以 Firebase 運作；未填寫時以**示範模式**運作（不用登入，紀錄只存於該瀏覽器） |
 | `tools/build_gas.py` | 修改原始檔後，重新產生 `gas/Index.html` |
 | `tools/build_d.py` | 必修 D 題庫的原始資料；執行 `python3 tools/build_d.py questions-d.js` 會核對所有程式題的答案並產生 `questions-d.js` |
 

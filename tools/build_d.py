@@ -1021,6 +1021,73 @@ Q('b', '〔2026 1A Q35〕', '執行以下程式後，n 的值是甚麼？', 'Wha
    (k('8'), k('8'), '8 只是 for 循環後的值，之後 while 循環會繼續改變 n。', '8 is only the value after the for loop; the while loop then changes n.')], 0,
   code='n = 0\nfor i in range(1, 12):\n    if i % 4 == 0:\n        n = i\nwhile n > 0:\n    n = n - 3\nprint(n)', run=([], '-1'))
 
+# ======================= 新增（對照 2012–2019 1A 題型改編） =======================
+Q('b', '〔2013 1A Q30〕', '執行以下程式後，共輸出多少個 <code>A</code>？', 'How many <code>A</code> are output after the following program runs?',
+  [(k('5'), k('5'), 'x = 16、y = 20 時 16 < 20 仍成立，會再輸出一次。', 'When x = 16 and y = 20, 16 < 20 is still true, so one more is output.'),
+   (k('6'), k('6'), OK + '(x, y) 依次為 (1, 30)、(4, 28)、(7, 26)、(10, 24)、(13, 22)、(16, 20) 時輸出；(19, 18) 時停止。', OKE + 'Output happens at (1, 30), (4, 28), (7, 26), (10, 24), (13, 22) and (16, 20); it stops at (19, 18).'),
+   (k('10'), k('10'), 'x 增加的同時 y 亦減少，兩者會較快相遇。', 'y decreases while x increases, so they meet sooner.'),
+   (k('30'), k('30'), 'x 每次加 3，不是加 1。', 'x increases by 3 each time, not by 1.')], 1,
+  code="x = 1\ny = 30\nwhile x < y:\n    print('A')\n    x = x + 3\n    y = y - 2", run=(lambda q: _out(q['code']).count('A') == 6, None))
+
+Q('b', '〔2016 1A Q32〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('7'), k('7'), '輸出的是 num[2] 與 num[5] 的值之和，不是索引之和。', 'It prints the sum of the values num[2] and num[5], not of the indexes.'),
+   (k('13'), k('13'), 'num[k] 是 2 * k + 1，不是 2 * k。', 'num[k] is 2 * k + 1, not 2 * k.'),
+   (k('14'), k('14'), 'num[5] = 2 × 5 + 1 = 11，不是 9。', 'num[5] = 2 × 5 + 1 = 11, not 9.'),
+   (k('16'), k('16'), OK + 'num[2] = 5，num[5] = 11，5 + 11 = 16。', OKE + 'num[2] = 5 and num[5] = 11, so 5 + 11 = 16.')], 3,
+  code='num = [0] * 11\nk = 1\nwhile k <= 10:\n    num[k] = 2 * k + 1\n    k = k + 1\nprint(num[2] + num[5])', run=([], '16'))
+
+Q('b', '〔2017 1A Q31〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('9'), k('9'), '這只是 2 + 3 + 4，沒有計算平方。', 'This is only 2 + 3 + 4, without squaring.'),
+   (k('13'), k('13'), 'range(2, 5) 包括 4，要加上 4 × 4。', 'range(2, 5) includes 4, so 4 × 4 must be added.'),
+   (k('29'), k('29'), OK + 'k = 2 × 2 + 3 × 3 + 4 × 4 = 4 + 9 + 16 = 29。', OKE + 'k = 2 × 2 + 3 × 3 + 4 × 4 = 4 + 9 + 16 = 29.'),
+   (k('54'), k('54'), 'range(2, 5) 不包括 5。', 'range(2, 5) does not include 5.')], 2,
+  code='k = 0\nfor n in range(2, 5):\n    k = k + n * n\nprint(k)', run=([], '29'))
+
+SUMN = 'n = int(input())\ns = 0\nwhile {}:\n    s = s + n\n    n = n - 1\nprint(s)'
+Q('b', '〔2018 1A Q30〕', '以下程式用來計算 1 + 2 + 3 + … + n（n 為正整數）。空格內應填寫甚麼？', 'The following program works out 1 + 2 + 3 + … + n (n is a positive integer). What should be in the blank?',
+  [(k('n > 0'), k('n > 0'), OK + 'n 由輸入值逐一減至 1 都會加入 s，n 變成 0 時停止。', OKE + 'n is added for every value from the input down to 1, and the loop stops when n becomes 0.'),
+   (k('n > 1'), k('n > 1'), 'n = 1 時循環已停止，漏加了 1。', 'The loop stops at n = 1, so 1 is not added.'),
+   (k('n < 0'), k('n < 0'), 'n 是正整數，循環一次也不會執行。', 'n is positive, so the loop never runs.'),
+   (k('n < 1'), k('n < 1'), 'n 是正整數，循環一次也不會執行。', 'n is positive, so the loop never runs.')], 0,
+  code=SUMN.format('______'),
+  run=(lambda q: [int(_out(SUMN.format(c), ['5'])) for c in ('n > 0', 'n > 1')] == [15, 14] and _out(SUMN.format('n < 0'), ['5']) == '0', None))
+
+Q('b', '〔2019 1A Q30〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('40'), k('40'), OK + 'total 在第 3 行計算，之後改變 price 及 qty 不會令 total 自動更新。', OKE + 'total is worked out on line 3; changing price and qty afterwards does not update it.'),
+   (k('30'), k('30'), 'total 不會因為之後改變了 price 而重新計算。', 'total is not recalculated when price changes later.'),
+   (k('60'), k('60'), 'total 不會因為之後改變了 price 及 qty 而重新計算。', 'total is not recalculated when price and qty change later.'),
+   (k('48'), k('48'), 'total 不會因為之後改變了 qty 而重新計算。', 'total is not recalculated when qty changes later.')], 0,
+  code='price = 8\nqty = 5\ntotal = price * qty\nprice = 10\nqty = 6\nprint(total)', run=([], '40'))
+
+FIBR = 'a = 1\nb = 2\nc = 0\nn = 0\nwhile b <= 20:\n    n = n + 1\n    c = a + b\n    a = b\n    b = c'
+Q('b', '〔2019 1A Q32〕', '細閱以下算法。「輸出 b」會被執行多少次？', 'Study the following algorithm. How many times will "output b" be executed?',
+  [('4', '4', 'b = 13 時 13 > 20 不成立，會再執行一次。', 'When b = 13, 13 > 20 is false, so it runs once more.'),
+   ('5', '5', OK + '依次輸出 2、3、5、8、13；之後 b = 21，條件 b > 20 成立，停止。', OKE + 'It outputs 2, 3, 5, 8 and 13; then b = 21, b > 20 is true and it stops.'),
+   ('6', '6', 'b = 21 時已停止，不會輸出 21。', 'It stops when b = 21, so 21 is not output.'),
+   ('20', '20', 'b 不是每次加 1。', 'b does not increase by 1 each time.')], 1,
+  code='a ← 1\nb ← 2\n重複\n    輸出 b\n    c ← a + b\n    a ← b\n    b ← c\n直至 b > 20',
+  codeEn='a ← 1\nb ← 2\nrepeat\n    output b\n    c ← a + b\n    a ← b\n    b ← c\nuntil b > 20',
+  run=(lambda q: (lambda g: (exec(FIBR, g), g['n'])[1])({}) == 5, None))
+
+Q('b', '〔2019 1A Q33〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('11'), k('11'), '每次加的是 2 * k，不是 k。', '2 * k is added each time, not k.'),
+   (k('15'), k('15'), '15 是 y[4]，循環還會計算 y[5]。', '15 is y[4]; the loop also works out y[5].'),
+   (k('23'), k('23'), OK + 'y[2] = 3 + 2 = 5，y[3] = 5 + 4 = 9，y[4] = 9 + 6 = 15，y[5] = 15 + 8 = 23。', OKE + 'y[2] = 3 + 2 = 5, y[3] = 5 + 4 = 9, y[4] = 9 + 6 = 15, y[5] = 15 + 8 = 23.'),
+   (k('33'), k('33'), 'range(1, 5) 只到 k = 4，不會計算 y[6]。', 'range(1, 5) stops at k = 4, so y[6] is not worked out.')], 2,
+  code='y = [0] * 7\ny[1] = 3\nfor k in range(1, 5):\n    y[k + 1] = y[k] + 2 * k\nprint(y[5])', run=([], '23'))
+
+C('b', '〔2015 1A Q31〕', 'pick2of3', [2, 3], '執行以下程式時，下列哪個／些數值會被輸出？', 'Which of the following values is/are output when the program below runs?',
+  [(k('3'), k('3'), '錯誤：a 在輸出前已乘以 2，3 不會被輸出。', 'Incorrect: a is doubled before printing, so 3 is never output.'),
+   (k('24'), k('24'), '正確：輸出依次為 6、12、24、48。', 'Correct: the outputs are 6, 12, 24, 48.'),
+   (k('48'), k('48'), '正確：a = 24 時 24 < 40 成立，a 變成 48 後輸出。', 'Correct: when a = 24, 24 < 40 holds, so a becomes 48 and is printed.')],
+  code='a = 3\nwhile a < 40:\n    a = a * 2\n    print(a)', run=(lambda q: _out(q['code']).split() == ['6', '12', '24', '48'], None))
+
+C('a', '〔2018 1A Q34〕', '2of4', [2, 3], '下列哪些是以模組化方法設計程式的特點？', 'Which of the following are features of designing programs with a modular approach?',
+  [('一般只用來解決簡單的問題', 'It is usually used only for simple problems', '錯誤：模組化方法適合把複雜的問題分拆。', 'Incorrect: the modular approach suits breaking down complex problems.'),
+   ('模組可以重用', 'Modules can be reused', '正確。', 'Correct.'),
+   ('不同模組可以由不同人員分別開發', 'Different modules can be developed separately by different people', '正確。', 'Correct.'),
+   ('程式的執行速度一定較快', 'The program always runs faster', '錯誤：模組化方便設計及維護，不保證執行較快。', 'Incorrect: it makes design and maintenance easier but does not guarantee faster running.')])
+
 # ======================= 驗證 =======================
 SETS = {'all3': [[1, 2], [1, 3], [2, 3], [1, 2, 3]], 'pick2of3': [[1], [2], [1, 3], [2, 3]], '2of4': [[1, 3], [1, 4], [2, 3], [2, 4]]}
 

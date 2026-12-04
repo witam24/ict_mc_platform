@@ -29,7 +29,8 @@ const UNITS={
     d:{zh:"D(d) 程式測試及除錯",en:"D(d) Program testing and debugging"}}}
 };
 const SETS={all3:[[1,2],[1,3],[2,3],[1,2,3]],pick2of3:[[1],[2],[1,3],[2,3]],"2of4":[[1,3],[1,4],[2,3],[2,4]]};
-function ansOf(q){if(!q.fmt)return q.ans;const t=q.truth.join();return SETS[q.fmt].findIndex(s=>s.join()===t)}
+const setsOf=q=>q.sets||SETS[q.fmt];
+function ansOf(q){if(!q.fmt)return q.ans;const t=q.truth.join();return setsOf(q).findIndex(s=>s.join()===t)}
 QB.forEach(q=>{q._ans=ansOf(q);if(!(q._ans>=0&&q._ans<4))console.error("題目答案設定錯誤：",q.id)});
 const QMAP=Object.fromEntries(QB.map(q=>[q.id,q]));
 
@@ -229,15 +230,14 @@ document.title=L("ICT MC 練習平台","ICT MC Practice Platform");
 /* ----- 題目顯示 ----- */
 function optText(q,k){
   if(!q.fmt)return q[LANG].opts[k][0];
-  const s=SETS[q.fmt][k],n=s.map(x=>"("+x+")");
-  if(q.fmt==="all3"&&s.length===3)return zh?"(1)、(2) 和 (3)":"(1), (2) and (3)";
-  if(s.length===1)return zh?"只有 "+n[0]:n[0]+" only";
-  return zh?"只有 "+n.join(" 和 "):n.join(" and ")+" only";
+  const s=setsOf(q)[k],n=s.map(x=>"("+x+")"),full=s.length===q.zh.items.length;
+  const j=n.length===1?n[0]:zh?n.slice(0,-1).join("、")+" 和 "+n[n.length-1]:n.slice(0,-1).join(", ")+" and "+n[n.length-1];
+  return full?j:zh?"只有 "+j:j+" only";
 }
 function optWhy(q,k){
   if(!q.fmt)return q[LANG].opts[k][1];
   if(k===q._ans)return L("正確。","Correct.");
-  const s=SETS[q.fmt][k],t=q.truth;
+  const s=setsOf(q)[k],t=q.truth;
   const wrongIn=s.filter(x=>!t.includes(x)).map(x=>"("+x+")"),miss=t.filter(x=>!s.includes(x)).map(x=>"("+x+")");
   const parts=[];
   if(wrongIn.length)parts.push(L("包含錯誤的陳述 "+wrongIn.join("、"),"Includes the incorrect statement"+(wrongIn.length>1?"s ":" ")+wrongIn.join(", ")));
@@ -249,10 +249,10 @@ function codeBlock(q){
   return`<pre class="code qcode">${c.split("\n").map((l,k)=>`<span class="ln" data-n="${k+1}">${esc(l)||" "}</span>`).join("")}</pre>`;
 }
 /* state: {chosen, reveal, mode:"practice"|"test"} */
-/* 選項隨機次序：只用於單一答案題；組合題維持公開試的標準次序；選項是遞增數字或「第 n 行」時保持原次序。
+/* 選項隨機次序：只用於單一答案題；組合題及 DSE 原題維持試卷次序；選項是遞增數字或「第 n 行」時保持原次序。
    order[p] = 顯示在第 p 個位置的原選項索引；作答紀錄一律記錄原選項索引。 */
 function optOrder(q){
-  if(q.fmt)return[0,1,2,3];
+  if(q.fmt||q.orig)return[0,1,2,3];
   const t=[0,1,2,3].map(k=>String(q.zh.opts[k][0]).replace(/<[^>]+>/g,"").trim());
   const nums=t.map(x=>/^-?[\d.]+$/.test(x)?+x:NaN);
   if(nums.every(x=>!isNaN(x))&&nums.every((x,i)=>i===0||x>nums[i-1]))return[0,1,2,3];
@@ -277,7 +277,7 @@ function qHTML(q,no,st){
     after=`<div class="fb ${st.preview?"":ok?"ok":"no"}" ${st.preview?'style="background:var(--sunk)"':""}><h4>${st.retry?(ok?L("再試答對了！","Right on the second try!"):L("答錯了。正確答案是 ","Not quite. The answer is ")+ansL+L("。",".")):st.preview?L("正確答案是 ","The answer is ")+ansL+L("。","."):st.chosen==null?L("未有作答。正確答案是 ","Not answered. The answer is ")+ansL+L("。","."):ok?L("答對了！","Correct!"):L("答錯了。正確答案是 ","Not quite. The answer is ")+ansL+L("。",".")}</h4>
       ${st.retry?`<p class="small">${L("第一次答錯的題目會留在錯題本；下次第一次就答對，才會收集到題目圖鑑及計入排行榜。","A question you got wrong the first time stays in Mistakes; answer it right on the first try next time to collect it and count it on the leaderboard.")}</p>`:""}
       ${q.fmt?`<ul class="whylist">${d.itemWhy.map((w,i)=>`<li><span class="mono">(${i+1})</span> ${w}</li>`).join("")}</ul>`:""}
-      ${q.src?`<span class="cite">${L("改編自","Adapted from")} ${esc(q.src)}</span>`:""}</div>`;
+      ${q.src?(q.orig?`<span class="cite orig">${L("DSE 原題","HKDSE original")} ${esc(q.src)}${q.rate?" · "+L("答對率 ","correct rate ")+q.rate+"%":""}</span>`:`<span class="cite">${L("改編自","Adapted from")} ${esc(q.src)}</span>`):""}</div>`;
   }
   return`<div class="mcq" data-q="${q.id}">${meta}<div class="stem">${d.stem}</div>${codeBlock(q)}${items}<div class="opts">${opts}</div>${after}</div>`;
 }
@@ -296,7 +296,7 @@ const header=`<header class="top">
   ${demo?`<p class="note warn small">${L("示範模式：這是直接開啟的網頁，不用登入，作答紀錄只存於這個瀏覽器。正式使用請按 README 設定 Firebase。","Demo mode: no sign-in is needed and records are kept only in this browser. For real use, set up Firebase as described in the README.")}</p>`:""}
 </header>`;
 const footer=`<footer>
-  <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question.")}</p>
+  <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題；註明「DSE 原題」的是考評局卷一甲部答對率低於 50% 的原題（只收必修 C、D 課題），附當年答對率。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question; questions marked \"HKDSE original\" are original Paper 1A questions (Compulsory C and D only) that fewer than 50% of candidates answered correctly, shown with that year's correct rate.")}</p>
   <p>${L("題庫","Question bank")}: ${QB.length} ${L("題","questions")} · ${Object.keys(UNITS).map(u=>T(UNITS[u])).join(" / ")}</p>
 </footer>`;
 

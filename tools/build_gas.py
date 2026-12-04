@@ -2,7 +2,7 @@
 import sys,os,re
 d=sys.argv[1] if len(sys.argv)>1 else '.'
 html=open(os.path.join(d,'index.html'),encoding='utf-8').read()
-for f in ['questions-c.js','questions-d.js','app.js']:
+for f in ['questions-c.js','questions-d.js','questions-dse.js','app.js']:
     js=open(os.path.join(d,f),encoding='utf-8').read()
     assert '</script' not in js.lower(), f
     m=re.search(r'<script src="'+re.escape(f)+r'(\?[^"]*)?"></script>',html)
