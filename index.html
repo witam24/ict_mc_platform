@@ -68,6 +68,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:v
 nav.tabs button{flex:none;background:none;border:0;padding:10px 14px 9px;cursor:pointer;font-weight:500;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap}
 nav.tabs button .n{font-family:var(--f-mono);font-size:.8em;margin-right:6px;color:var(--line)}
 nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+@media (max-width:700px){nav.tabs{flex-wrap:wrap;row-gap:0}nav.tabs button{padding:8px 10px 7px}}
 nav.tabs button[aria-selected="true"] .n{color:var(--accent)}
 nav.tabs button:hover{color:var(--ink)}
 
@@ -284,9 +285,9 @@ dialog.dex-dlg::backdrop{background:rgba(13,19,23,.55)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261204c"></script>
-<script src="questions-c.js?v=20261204c"></script>
-<script src="questions-d.js?v=20261204c"></script>
-<script src="app.js?v=20261204c"></script>
+<script src="firebase-config.js?v=20261204d"></script>
+<script src="questions-c.js?v=20261204d"></script>
+<script src="questions-d.js?v=20261204d"></script>
+<script src="app.js?v=20261204d"></script>
 </body>
 </html>
