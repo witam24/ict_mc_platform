@@ -12,9 +12,9 @@ window.FIREBASE_SETUP = {
     appId: ""
   },
   // 學校 Google 帳戶的網域（電郵 @ 後面的部分）
-  schoolDomain: "school.edu.hk",
+  schoolDomain: "qmss.edu.hk",
   // 教師帳戶（會看到「教師統計」分頁）；必須與 firestore.rules 的名單相同
   teacherEmails: [
-    "teacher@school.edu.hk"
+    "witam@qmss.edu.hk"
   ]
 };
