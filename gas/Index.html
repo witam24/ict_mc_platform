@@ -807,16 +807,18 @@ function qHTML(q,no,st){
   const meta=`<div class="qmeta"><span class="qno">${no}</span><span class="small muted">${esc(topicName(q.unit,q.topic))}</span></div>`;
   const items=q.fmt?`<ol class="stmts">${d.items.map((t,i)=>`<li><span class="mono">(${i+1})</span><span>${t}</span></li>`).join("")}</ol>`:"";
   const opts=order.map((k,p)=>{
-    let cls="opt";
-    if(reveal){if(k===q._ans)cls+=" right";else if(k===st.chosen)cls+=" wrong"}
+    let cls="opt";const elim=(st.elim||[]).includes(k);
+    if(reveal){if(k===q._ans)cls+=" right";else if(k===st.chosen||elim)cls+=" wrong"}
+    else if(elim)cls+=" wrong";
     else if(k===st.chosen)cls+=" sel";
-    const why=reveal?`<span class="why">${optWhy(q,k)}</span>`:"";
-    return`<button type="button" class="${cls}" data-k="${k}" ${reveal?"disabled":""} aria-pressed="${k===st.chosen}"><span class="lt">${LETTERS[p]}</span><span>${optText(q,k)}</span>${why}</button>`;
+    const why=reveal||elim?`<span class="why">${optWhy(q,k)}</span>`:"";
+    return`<button type="button" class="${cls}" data-k="${k}" ${reveal||elim?"disabled":""} aria-pressed="${k===st.chosen}"><span class="lt">${LETTERS[p]}</span><span>${optText(q,k)}</span>${why}</button>`;
   }).join("");
   let after="";
   if(reveal){
     const ok=st.chosen===q._ans;
-    after=`<div class="fb ${st.preview?"":ok?"ok":"no"}" ${st.preview?'style="background:var(--sunk)"':""}><h4>${st.preview?L("正確答案是 ","The answer is ")+ansL+L("。","."):st.chosen==null?L("未有作答。正確答案是 ","Not answered. The answer is ")+ansL+L("。","."):ok?L("答對了！","Correct!"):L("答錯了。正確答案是 ","Not quite. The answer is ")+ansL+L("。",".")}</h4>
+    after=`<div class="fb ${st.preview?"":ok?"ok":"no"}" ${st.preview?'style="background:var(--sunk)"':""}><h4>${st.retry?(ok?L("再試答對了！","Right on the second try!"):L("答錯了。正確答案是 ","Not quite. The answer is ")+ansL+L("。",".")):st.preview?L("正確答案是 ","The answer is ")+ansL+L("。","."):st.chosen==null?L("未有作答。正確答案是 ","Not answered. The answer is ")+ansL+L("。","."):ok?L("答對了！","Correct!"):L("答錯了。正確答案是 ","Not quite. The answer is ")+ansL+L("。",".")}</h4>
+      ${st.retry?`<p class="small">${L("第一次答錯的題目會留在錯題本；下次第一次就答對，才會收集到題目圖鑑及計入排行榜。","A question you got wrong the first time stays in Mistakes; answer it right on the first try next time to collect it and count it on the leaderboard.")}</p>`:""}
       ${q.fmt?`<ul class="whylist">${d.itemWhy.map((w,i)=>`<li><span class="mono">(${i+1})</span> ${w}</li>`).join("")}</ul>`:""}
       ${q.src?`<span class="cite">${L("改編自","Adapted from")} ${esc(q.src)}</span>`:""}</div>`;
   }
@@ -944,7 +946,7 @@ function renderPractice(){
   if(ps&&ps.done){drawPracticeEnd(host);return}
   const savedT=JSON.parse(pref.get("pTopics")||"null"),savedN=pref.get("pNum")||"10";
   host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習模式","PRACTICE")}</div><h2>${L("揀課題，逐題作答","Choose topics and answer one by one")}</h2>
-    <p class="goal">${L("選好答案後按「確定」，便會顯示答案及每個選項對或錯的原因。「自動配搭」會按你在題目圖鑑的完成情況，混合未收集的新題及已收集的題目作溫習；收集得越多，溫習題的比例越高。","Choose an answer and press Confirm to see the answer and why each option is right or wrong. Auto mix combines new questions you have not collected with collected ones for review, based on your Collection; the more you collect, the more review questions you get.")}</p></div>
+    <p class="goal">${L("選好答案後按「確定」。答對會即時顯示所有選項的解釋；答錯會先顯示你所揀選項錯誤的原因，讓你再試一次，之後才顯示正確答案。只有第一次就答對的題目才會收集到題目圖鑑。「自動配搭」會按你在題目圖鑑的完成情況，混合未收集的新題及已收集的題目作溫習；收集得越多，溫習題的比例越高。","Press Confirm after choosing. If you are right, all explanations are shown; if not, you see why your choice is wrong and can try once more before the answer is shown. Only questions answered right on the first try are collected. Auto mix combines new questions you have not collected with collected ones for review, based on your Collection; the more you collect, the more review questions you get.")}</p></div>
   <div class="card">${topicPicker("p",savedT)}
     <fieldset class="pick"><legend>${L("題目來源","Questions from")}</legend><div class="row"><label class="check"><input type="radio" name="p-src" value="auto" checked> ${L("自動配搭（新題及溫習）","Auto mix (new and review)")}</label><label class="check"><input type="radio" name="p-src" value="wrong"> ${L("只做錯題","Mistakes only")} <span class="muted small" id="pWrongN"></span></label></div></fieldset>
     <fieldset class="pick"><legend>${L("題數","Number of questions")}</legend><div class="row">${["5","10","20"].map(n=>`<label class="check"><input type="radio" name="p-num" value="${n}" ${n===savedN?"checked":""}> ${n}</label>`).join("")}</div></fieldset>
@@ -967,28 +969,36 @@ function renderPractice(){
   };
 }
 function startPractice(ids){sess.practice={ids,i:0,chosen:null,pick:null,score:0,results:[],done:false,gotBefore:[...collectedSet()],weekBefore:boardStats().week,orders:Object.fromEntries(ids.map(id=>[id,optOrder(QMAP[id])]))};showTab("practice",true)}
+/* 練習：第一次答錯只顯示所揀選項錯誤的原因，讓學生再試一次；再作答後才顯示正確答案及全部解釋。
+   只記錄第一次的作答，所以只有第一次就答對的題目才會收集到圖鑑及計入排行榜。 */
 function drawPracticeQ(host){
-  const ps=sess.practice,q=QMAP[ps.ids[ps.i]],revealed=ps.chosen!=null;
+  const ps=sess.practice,q=QMAP[ps.ids[ps.i]],revealed=ps.chosen!=null,retrying=!revealed&&ps.firstWrong!=null;
   host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習模式","PRACTICE")}</div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><span class="small muted">${L("第 "+(ps.i+1)+" / "+ps.ids.length+" 題","Question "+(ps.i+1)+" of "+ps.ids.length)}</span><span class="score">${L("答對","Correct")} ${ps.score} / ${ps.results.length}</span></div>
     <div class="bar"><i style="width:${ps.results.length*100/ps.ids.length}%"></i></div>
-    ${qHTML(q,"Q"+(ps.i+1),{chosen:revealed?ps.chosen:ps.pick,reveal:revealed,order:(ps.orders||{})[q.id]})}
-    <div class="row">${revealed?"":`<button class="btn primary" id="pConfirm" ${ps.pick==null?"disabled":""}>${L("確定","Confirm")}</button>`}${revealed?`<button class="btn primary" id="pNext">${ps.i+1<ps.ids.length?L("下一題","Next question"):L("看結果","See results")}</button>`:""}<button class="btn" id="pQuit">${L("結束練習","End practice")}</button></div></div>`;
+    ${qHTML(q,"Q"+(ps.i+1),{chosen:revealed?ps.chosen:ps.pick,reveal:revealed,order:(ps.orders||{})[q.id],elim:ps.firstWrong!=null?[ps.firstWrong]:[],retry:revealed&&ps.firstWrong!=null})}
+    ${retrying?`<div class="fb no" id="pRetry"><h4>${L("答錯了，再試一次。","Not quite. Try again.")}</h4><p class="small">${L("上面已顯示你所揀選項錯誤的原因。再揀一個答案後，便會顯示正確答案及所有選項的解釋。","The reason your choice is wrong is shown above. Choose again to see the answer and all the explanations.")}</p></div>`:""}
+    <div class="row">${revealed?"":`<button class="btn primary" id="pConfirm" ${ps.pick==null?"disabled":""}>${retrying?L("再試","Try again"):L("確定","Confirm")}</button>`}${revealed?`<button class="btn primary" id="pNext">${ps.i+1<ps.ids.length?L("下一題","Next question"):L("看結果","See results")}</button>`:""}<button class="btn" id="pQuit">${L("結束練習","End practice")}</button></div></div>`;
   if(!revealed){
     const cf=$("#pConfirm");
-    host.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{
+    host.querySelectorAll(".opt:not([disabled])").forEach(b=>b.onclick=()=>{
       ps.pick=+b.dataset.k;
       host.querySelectorAll(".opt").forEach(o=>{const on=+o.dataset.k===ps.pick;o.classList.toggle("sel",on);o.setAttribute("aria-pressed",String(on))});
       cf.disabled=false;
     });
     cf.onclick=()=>{
       if(ps.pick==null)return;
-      const k=ps.pick;ps.chosen=k;ps.pick=null;const ok=k===q._ans;if(ok)ps.score++;ps.results.push({id:q.id,ok});
-      record([attemptRow(q,k,"practice")]);drawPracticeQ(host);
+      const k=ps.pick,ok=k===q._ans;ps.pick=null;
+      if(ps.firstWrong==null){
+        record([attemptRow(q,k,"practice")]);           /* 只記錄第一次作答 */
+        ps.results.push({id:q.id,ok});
+        if(ok){ps.score++;ps.chosen=k}else ps.firstWrong=k;
+      }else ps.chosen=k;                                 /* 再試：不記錄，只顯示答案 */
+      drawPracticeQ(host);
       const fb=host.querySelector(".fb");if(fb)fb.scrollIntoView({block:"nearest",behavior:"smooth"});
     };
   }
-  const nx=$("#pNext");if(nx)nx.onclick=()=>{ps.i++;ps.chosen=null;if(ps.i>=ps.ids.length)ps.done=true;renderPractice();window.scrollTo({top:0})};
+  const nx=$("#pNext");if(nx)nx.onclick=()=>{ps.i++;ps.chosen=null;ps.firstWrong=null;if(ps.i>=ps.ids.length)ps.done=true;renderPractice();window.scrollTo({top:0})};
   $("#pQuit").onclick=()=>{if(ps.results.length)ps.done=true;else sess.practice=null;renderPractice()};
 }
 function drawPracticeEnd(host){
@@ -1202,6 +1212,42 @@ function openDex(id,label){
 }
 
 /* ========== 個人資料（暱稱） ========== */
+/* 暱稱限制：老師可按需要增刪以下字詞。比對前會轉為小寫、全形轉半形、移除空格及符號，並把常見替代字（0→o、1→i、3→e、4→a、5→s、@→a、$→s）還原。 */
+const NICK_BLOCK=[
+  /* 粗言穢語（粵語） */"屌","𨳒","閪","柒","撚","鳩","𨶙","仆街","冚家","冚家鏟","食屎","死全家","老母","老味","on9","戇鳩","傻閪","含撚","躝屍","契弟","扑街",
+  /* 粗言穢語（普通話） */"操你","他媽","他妈","傻逼","傻b","煞筆","婊","妓","賤人","贱人","去死","滾蛋",
+  /* 侮辱、歧視 */"低能","智障","白痴","白癡","弱智","廢柴","垃圾","廢物","死肥","死仔","黑鬼","支那",
+  /* 色情、暴力 */"性交","做愛","色情","鹹濕","咸濕","強姦","强奸","殺人","自殺","炸彈",
+  /* 冒認身分 */"老師","老师","校長","校长","主任","管理員","管理员","官方","教師","教师"
+];
+/* 英文：以下字詞只要在任何一個英文字之內出現便阻擋（例如 fuckboy） */
+const NICK_BLOCK_EN=["fuck","fuk","fck","fvck","fcuk","phuck","fuq","cunt","nigg","fagg","bitch","whore","slut","porn","asshole","bastard","retard","hitler","nazi","suicide","motherf","pussy","teacher","principal","moderator"];
+/* 英文：以下字詞只在獨立成字時阻擋，避免誤擋 Dickson、skill、grape、Shi Ting 等正常名字 */
+const NICK_BLOCK_WORD=["shit","shitty","dick","sex","sexy","kill","rape","stupid","idiot","die","ass","damn","admin","sir","miss","mr","mrs","ms"];
+function nickProblem(v){
+  if(!v)return"";
+  if(v.length>12)return L("暱稱最多 12 個字。","A nickname can have at most 12 characters.");
+  if(!/^[\p{L}\p{N}\p{Extended_Pictographic}‍️ _.·\-]+$/u.test(v))return L("暱稱只可以使用中文、英文字母、數字、空格、表情符號及 _ . · -。","Use only letters, Chinese characters, digits, spaces, emoji and _ . · -");
+  if(!/[\p{L}\p{N}]/u.test(v))return L("暱稱最少要有一個文字或數字。","Use at least one letter or digit.");
+  if(/https?|www\.|\.com|\.hk|@/i.test(v)||/\d{6,}/.test(v))return L("暱稱不可以包含網址、電郵或電話號碼。","No links, emails or phone numbers.");
+  const base=v.normalize("NFKC").toLowerCase();
+  const leet=t=>t.replace(/[0134$@]/g,c=>({"0":"o","1":"i","3":"e","4":"a","$":"s","@":"a"}[c]));
+  const zhNorm=base.replace(/[\s_.·\-]/g,"");
+  const words=leet(base).split(/[^a-z0-9]+/).filter(Boolean);
+  const bad=L("暱稱包含不適當的字詞，請更改。","The nickname contains an inappropriate word. Please change it.");
+  if(NICK_BLOCK.some(w=>zhNorm.includes(w)))return /老師|老师|校長|校长|主任|管理員|管理员|官方|教師|教师/.test(zhNorm)?L("暱稱不可以冒認老師或學校的身分。","The nickname must not pretend to be a teacher or the school."):bad;
+  if(words.some(w=>NICK_BLOCK_EN.some(b=>w.includes(b)))||NICK_BLOCK_EN.some(b=>leet(base).replace(/[^a-z]/g,"").includes(b)&&b.length>=4))return bad;
+  if(words.some(w=>["sir","miss","mr","mrs","ms"].includes(w)))return L("暱稱不可以冒認老師或其他人的身分。","The nickname must not pretend to be a teacher or someone else.");
+  if(words.some(w=>NICK_BLOCK_WORD.includes(w)))return bad;
+  if(PROFILE&&teacherNameClash(v))return L("暱稱不可以使用其他同學的姓名。","Do not use another student's name.");
+  return"";
+}
+/* 避免用其他同學的姓名作暱稱：比對排行榜已載入的姓名（自己的姓名除外） */
+function teacherNameClash(v){
+  const n=v.replace(/\s/g,"");
+  return Object.values(boardCache||{}).some(rows=>(rows||[]).some(r=>r.email!==USER.email&&r.name&&r.name.replace(/\s/g,"")===n));
+}
+
 function openProfile(){
   const can=!!(S.saveBoard&&PROFILE&&!USER.teacher),me=boardStats();
   const row=(k,v)=>`<tr><th>${k}</th><td>${esc(v||"—")}</td></tr>`;
@@ -1209,12 +1255,14 @@ function openProfile(){
     <table class="kv">${row(L("姓名","Name"),PROFILE&&PROFILE.name)}${row(L("班別","Class"),PROFILE&&PROFILE.cls)}${row(L("學號","Class no."),PROFILE&&PROFILE.no)}${row(L("電郵","Email"),USER.email)}${row(L("圖鑑已收集","Collected"),me.total+" / "+QB.length)}</table>
     <p class="small muted">${L("姓名、班別及學號由老師的學生名單提供，如有錯誤請通知老師。","Your name, class and number come from your teacher's class list. Tell your teacher if anything is wrong.")}</p>
     ${can?`<label class="nick"><b>${L("排行榜暱稱","Leaderboard nickname")}</b><input id="nickIn" maxlength="12" value="${esc(NICK)}" placeholder="${esc(PROFILE.name||"")}"></label>
-    <p class="small muted">${L("設定後，排行榜會顯示暱稱而不是姓名；留空則顯示姓名。最多 12 個字。請使用合適的暱稱，老師可以看到暱稱屬於哪位同學。","Once set, the leaderboard shows your nickname instead of your name; leave it empty to show your name. Up to 12 characters. Keep it appropriate: your teacher can see whose nickname it is.")}</p><p class="small" id="nickMsg"></p>`
+    <p class="small muted">${L("設定後，排行榜會顯示暱稱而不是姓名；留空則顯示姓名。最多 12 個字，只可以使用中文、英文字母、數字、空格及表情符號；不可以包含粗言穢語、侮辱或歧視字詞、網址、電話號碼，亦不可以冒認老師或其他同學。老師可以看到暱稱屬於哪位同學，並會清除不當暱稱。","Once set, the leaderboard shows your nickname instead of your name; leave it empty to show your name. Up to 12 characters: letters, Chinese characters, digits, spaces and emoji only. No rude, insulting or discriminatory words, links or phone numbers, and do not pretend to be a teacher or another student. Your teacher can see whose nickname it is and will clear inappropriate ones.")}</p><p class="small" id="nickMsg"></p>`
       :`<p class="small muted">${USER.teacher?L("教師帳戶不會出現在排行榜。","Teacher accounts are not on the leaderboard."):L("你的帳戶不在學生名單內，暫時未能設定排行榜暱稱。","Your account is not on the class list, so you cannot set a nickname yet.")}</p>`}`,
     can?[{label:L("儲存","Save"),primary:true,keep:true,run:saveNick},{label:L("關閉","Close")}]:[{label:L("關閉","Close"),primary:true}]);
 }
 async function saveNick(){
   const v=$("#nickIn").value.replace(/<[^>]*>/g,"").replace(/[<>&"'`\\]/g,"").replace(/\s+/g," ").trim().slice(0,12),msg=$("#nickMsg");
+  const bad=nickProblem(v);
+  if(bad){msg.innerHTML=`<span style="color:var(--bad)">${esc(bad)}</span>`;return}
   msg.textContent=L("儲存中……","Saving…");
   try{
     const b=boardStats(),d={name:PROFILE.name||"",cls:PROFILE.cls||"",nick:v,total:b.total,updated:Date.now()};d[b.wk.key]=b.week;
