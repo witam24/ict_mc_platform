@@ -12,12 +12,12 @@ service cloud.firestore {
         && emailInSchool();
     }
     function emailInSchool() {
-      return request.auth.token.email.lower().matches('.*@school[.]edu[.]hk');
+      return request.auth.token.email.lower().matches('.*@qmss[.]edu[.]hk');
     }
     function me() { return request.auth.token.email.lower(); }
     function isTeacher() {
       return signedIn() && me() in [
-        'teacher@school.edu.hk'
+        'witam@qmss.edu.hk'
       ];
     }
 
