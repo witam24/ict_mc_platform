@@ -180,6 +180,14 @@ S('D', 'c', 2022, 31, 48, '參考下列算法：<br>數值「888」有什麼作�
    ('把輸入數值加入 j 內', 'Adds input values to j.', '加入 j 的是 N，888 本身不會加入 j。', 'N is added to j; 888 itself is never added.')], 0,
   code='j ← 0\n輸入 N\n當 N <> 888 執行\n    j ← j + N\n    輸入 N\n輸出 j', codeEn='j ← 0\nInput N\nWhile N <> 888 do\n    j ← j + N\n    Input N\nOutput j')
 
+S('D', 'b', 2023, 30, 38, '以下算法的輸出是什麼？', 'What is the output of the following algorithm?',
+  [('16', '16', '16 是循環執行一次後 B 的值，而且輸出的是 A + B。', '16 is B after one pass only, and A + B is output.'),
+   ('21', '21', '21 是循環結束後 B 的值，但輸出的是 A + B。', '21 is the final value of B, but A + B is output.'),
+   ('26', '26', OK + 'C 由 2 至 3，循環執行兩次：B = 5 + 11 = 16，B = 5 + 16 = 21；輸出 A + B = 5 + 21 = 26。C 原來的值 7 不影響循環次數。', OKE + 'C goes from 2 to 3, so the loop runs twice: B = 5 + 11 = 16, then B = 5 + 16 = 21; A + B = 5 + 21 = 26 is output. The earlier value 7 of C does not affect the loop.'),
+   ('32', '32', '循環只執行兩次（C = 2、3），不是三次。', 'The loop runs only twice (C = 2, 3), not three times.')], 2,
+  code='A ← 5\nB ← 11\nC ← 7\n設 C 由 2 至 3 執行\n      B ← A + B\n輸出 (A + B)',
+  codeEn='A ← 5\nB ← 11\nC ← 7\nFOR C FROM 2 TO 3 DO\n      B ← A + B\nOUTPUT (A + B)')
+
 S('D', 'b', 2023, 31, 41, "以下算法的輸入是 'Y', 'N', 'Y', 'N', 'Y'，其輸出是什麼？", "What is the output of the following algorithm for the input 'Y', 'N', 'Y', 'N', 'Y'?",
   [('1#2#3', '1#2#3', 'S 只在循環結束後輸出一次。', 'S is output only once, after the loop.'),
    ('1#1#1', '1#1#1', 'S 只在循環結束後輸出一次。', 'S is output only once, after the loop.'),
@@ -232,6 +240,9 @@ def run_checks():
         if ch == 'Y': s += 1
         else: o += '#'
     assert o + str(s) == '##3'
+    A, B = 5, 11
+    for C in range(2, 4): B = A + B
+    assert A + B == 26
 run_checks()
 
 out = []
