@@ -236,7 +236,18 @@ pre.code.qcode .ln{white-space:pre-wrap;overflow-wrap:anywhere}
 .stat .k{font-size:.8rem;color:var(--muted);font-weight:700}
 .stat .v{font-family:var(--f-mono);font-size:1.5rem;font-weight:600;font-variant-numeric:tabular-nums}
 .testbar{position:sticky;top:calc(env(safe-area-inset-top,0px) + 50px);z-index:4;display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px;box-shadow:0 6px 12px -10px rgba(24,33,43,.35)}
-.testbar .btn{margin-left:auto}
+.testbar #tNavBtn{margin-left:auto}
+.tnav{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;padding-top:8px;border-top:1px solid var(--line);max-height:40vh;overflow:auto}
+.tnav button{width:2.4rem;height:2.1rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);font-family:var(--f-mono);font-size:.85rem;cursor:pointer;color:var(--ink)}
+.tnav button.done{background:var(--accent-soft);border-color:var(--accent)}
+.tnav button.flag{box-shadow:inset 0 -4px 0 var(--warn);border-color:var(--warn)}
+.tnav-key{flex-basis:100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.tnav-key i{display:inline-block;width:14px;height:12px;border:1px solid var(--line);border-radius:3px;background:var(--surface);margin-left:6px}
+.tnav-key i.k-done{background:var(--accent-soft);border-color:var(--accent)}
+.tnav-key i.k-flag{box-shadow:inset 0 -3px 0 var(--warn);border-color:var(--warn)}
+.tq{display:grid;gap:8px;scroll-margin-top:140px}
+.flag{justify-self:start;border:1px dashed var(--line);border-radius:999px;background:none;padding:4px 12px;font-size:.85rem;color:var(--muted);cursor:pointer}
+.flag[aria-pressed="true"]{border-style:solid;border-color:var(--warn);color:var(--warn);background:var(--warn-soft);font-weight:700}
 .timer{font-family:var(--f-mono);font-size:1.3rem;font-weight:600;font-variant-numeric:tabular-nums}
 .timer.low{color:var(--bad)}
 .formgrid{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end}
@@ -285,9 +296,9 @@ dialog.dex-dlg::backdrop{background:rgba(13,19,23,.55)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261204d"></script>
-<script src="questions-c.js?v=20261204d"></script>
-<script src="questions-d.js?v=20261204d"></script>
-<script src="app.js?v=20261204d"></script>
+<script src="firebase-config.js?v=20261204e"></script>
+<script src="questions-c.js?v=20261204e"></script>
+<script src="questions-d.js?v=20261204e"></script>
+<script src="app.js?v=20261204e"></script>
 </body>
 </html>
