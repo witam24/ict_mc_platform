@@ -21,7 +21,7 @@ Q('a', '〔2022 1A Q32〕', '開始編寫程式前，先清晰界定問題範圍
    ('有助集中處理相關的部分，避免浪費時間及資源', 'It helps focus on the relevant parts and avoids wasting time and resources', OK + '範圍清晰可避免處理與問題無關的部分。', OKE + 'A clear scope avoids work on parts that are not related to the problem.'),
    ('程式便不再需要任何輸入', 'The program then needs no input', '界定範圍不會令程式不需要輸入。', 'Defining the scope does not remove the need for input.')], 2)
 
-C('a', '〔2022 1A Q32〕', '2of4', [1, 3],
+C('a', '', '2of4', [1, 3],
   '港鐵應用程式要為乘客找出由一個車站到另一個車站的路線。下列哪些是程式<b>必需</b>的輸入？',
   'An MTR app finds a route from one station to another for a passenger. Which of the following are <b>essential</b> inputs?',
   [('乘客目前所在的車站', 'The station where the passenger is now', '必需：沒有起點便不能找出路線。', 'Essential: a route cannot be found without the starting point.'),
@@ -73,7 +73,7 @@ C('a', '〔2024 1A Q33〕', 'all3', [1, 3],
    ('界定問題所需的時間較短', 'Less time is needed to define the problem', '不是好處：界定問題在設計模組之前進行。2024 年只有 42% 考生答對同類題目。', 'Not a benefit: the problem is defined before modules are designed. Only 42% of candidates answered a similar question correctly in 2024.'),
    ('每個子程式可以獨立測試，較易找出錯誤', 'Each subprogram can be tested on its own, so errors are easier to find', '好處：較易除錯。', 'Benefit: debugging is easier.')])
 
-Q('a', '〔2024 1A Q34〕', '下列哪項<b>不是</b>模組化設計的好處？',
+Q('a', '〔2024 1A Q33〕', '下列哪項<b>不是</b>模組化設計的好處？',
   'Which of the following is <b>not</b> a benefit of modular design?',
   [('不同組員可以同時開發不同的模組', 'Different team members can work on different modules at the same time', '這是好處：方便團隊合作。', 'This is a benefit: it helps teamwork.'),
    ('程式的執行速度必定較快', 'The program always runs faster', OK + '模組化改善程式的組織，但不一定提高執行速度，呼叫子程式亦有額外開銷。', OKE + 'Modular design improves organisation but does not always make a program faster; calling subprograms also has overheads.'),
@@ -306,7 +306,7 @@ Q('b', '', '執行以下程式後，輸出是甚麼？', 'What is the output of 
    (k('-10'), k('-10'), '函數會比較 a 和 b，以較大的數減較小的數。', 'The function compares a and b and subtracts the smaller from the larger.')], 2,
   code='def f(a, b):\n    if a > b:\n        return a - b\n    return b - a\n\nprint(f(3, 8) + f(9, 4))', run=([], '10'))
 
-Q('b', '', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+Q('b', '〔2024 1A Q28〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
   [(k('10'), k('10'), 'p > q + r 即 9 > 11，不成立。', 'p > q + r is 9 > 11, which is false.'),
    (k('20'), k('20'), 'q > 2 * r 即 7 > 8，不成立。', 'q > 2 * r is 7 > 8, which is false.'),
    (k('40'), k('40'), 'p > r 即 9 > 4 成立，不會執行 else。', 'p > r is 9 > 4, which is true, so else is not reached.'),
@@ -636,7 +636,7 @@ Q('d', '', '以下程式檢查列表 A 是否按遞增次序排列。如果把�
   code='A = [1, 3, 5, 7, 9]\nok = True\nfor i in range(len(A) - 1):\n    if A[i] > A[i + 1]:\n        ok = False\nprint(ok)', run=('sortederr', None))
 
 C2_ALG = '# ALG1\nfound = False\nfor i in range(len(A)):\n    if A[i] == 0:\n        found = True\n\n# ALG2\nfound = False\ni = 0\nwhile i < len(A) and not found:\n    if A[i] == 0:\n        found = True\n    i = i + 1'
-Q('d', '〔2024 1A Q28〕', 'ALG1 及 ALG2 都用來檢查列表 A 中有沒有 0。設 <code>A = [1, 1, 0, 1, 1, 1]</code>，兩個算法分別執行了多少次 <code>A[i] == 0</code> 的比較？',
+Q('d', '〔2022 1B Q5(c)(i)〕', 'ALG1 及 ALG2 都用來檢查列表 A 中有沒有 0。設 <code>A = [1, 1, 0, 1, 1, 1]</code>，兩個算法分別執行了多少次 <code>A[i] == 0</code> 的比較？',
   'ALG1 and ALG2 both check whether list A contains 0. Let <code>A = [1, 1, 0, 1, 1, 1]</code>. How many times does each algorithm make the comparison <code>A[i] == 0</code>?',
   [('ALG1：6 次；ALG2：6 次', 'ALG1: 6; ALG2: 6', 'ALG2 找到 0 後 found 變為 True，循環提早停止。', 'In ALG2, found becomes True when 0 is found, so the loop stops early.'),
    ('ALG1：3 次；ALG2：3 次', 'ALG1: 3; ALG2: 3', 'ALG1 的 for 循環不會提早停止，必定比較 6 次。', "ALG1's for loop never stops early, so it always compares 6 times."),
@@ -957,6 +957,69 @@ Q('d', '', '以下三個算法都用來計算 2 + 4 + 6 + … + 100。執行後�
    ('三個算法得出的 s 都不相同', 'All three give different values of s', 'ALG1 與 ALG2 的結果相同。', 'ALG1 and ALG2 give the same result.')], 1,
   code='# ALG1\n' + ALGS[0] + '\n\n# ALG2\n' + ALGS[1] + '\n\n# ALG3\n' + ALGS[2],
   run=(lambda q: [_alg(c) for c in ALGS] == [2550, 2550, 2450], None))
+
+# ======================= 新增（對照 2023–2026 1A 題型改編） =======================
+def _out(c, inputs=()):
+    o, _ = run_py(c, inputs); return o
+Q('b', '〔2023 1A Q27〕', '執行以下程式後，共輸出多少個 <code>*</code>？', 'How many <code>*</code> are output after the following program runs?',
+  [(k('2'), k('2'), 'n = 9 時 9 < 11 仍成立，會再輸出一次。', 'When n = 9, 9 < 11 is still true, so one more is output.'),
+   (k('3'), k('3'), OK + 'n 依次為 1、5、9 時輸出，n = 13 時停止。', OKE + 'Output happens when n is 1, 5 and 9; the loop stops at n = 13.'),
+   (k('4'), k('4'), 'n = 13 時條件不成立，不會輸出。', 'When n = 13 the condition is false, so nothing is output.'),
+   (k('11'), k('11'), 'n 每次加 4，不是加 1。', 'n increases by 4 each time, not by 1.')], 1,
+  code="n = 1\nwhile n < 11:\n    print('*')\n    n = n + 4", run=(lambda q: _out(q['code']).count('*') == 3, None))
+
+Q('b', '〔2024 1A Q29〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('2'), k('2'), OK + 'm 依次為 6、4、2；m = 2 時 m <= 2 成立，not 後為 False，循環停止。', OKE + 'm goes 6, 4, 2; when m = 2, m <= 2 is True, so not gives False and the loop stops.'),
+   (k('4'), k('4'), 'm = 4 時 not (4 <= 2) 是 True，循環會繼續。', 'When m = 4, not (4 <= 2) is True, so the loop continues.'),
+   (k('6'), k('6'), 'm = 6 時 not (6 <= 2) 是 True，會進入循環。', 'When m = 6, not (6 <= 2) is True, so the loop body runs.'),
+   ('沒有輸出（無限循環）', 'No output (infinite loop)', 'm 每次減 2，最終會令 m <= 2 成立。', 'm decreases by 2 each time and eventually m <= 2 becomes true.')], 0,
+  code='m = 6\nwhile not (m <= 2):\n    m = m - 2\nprint(m)', run=([], '2'))
+
+Q('b', '〔2024 1A Q30〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('7'), k('7'), '只加了 2 及 5，漏了 n = 8。', 'Only 2 and 5 are added; n = 8 is missed.'),
+   (k('15'), k('15'), OK + 's = 2 + 5 + 8 = 15；n = 11 時停止。', OKE + 's = 2 + 5 + 8 = 15; the loop stops at n = 11.'),
+   (k('26'), k('26'), 'n = 11 時 11 <= 9 不成立，不會加 11。', 'When n = 11, 11 <= 9 is false, so 11 is not added.'),
+   (k('45'), k('45'), 'n 每次加 3，不是逐一加 1 至 9。', 'n increases by 3; it does not add every number from 1 to 9.')], 1,
+  code='s = 0\nn = 2\nwhile n <= 9:\n    s = s + n\n    n = n + 3\nprint(s)', run=([], '15'))
+
+Q('b', '〔2024 1A Q27〕', '執行以下程式後，s 的值大於 20。輸入 n 的最小可能值是甚麼？', 'After the following program runs, the value of s is greater than 20. What is the smallest possible input value of n?',
+  [(k('5'), k('5'), 'n = 5 時 s = 3 + 4 + 5 = 12。', 'When n = 5, s = 3 + 4 + 5 = 12.'),
+   (k('6'), k('6'), 'n = 6 時 s = 18，未大於 20。', 'When n = 6, s = 18, which is not greater than 20.'),
+   (k('7'), k('7'), OK + 'n = 7 時 s = 3 + 4 + 5 + 6 + 7 = 25 > 20，而 n = 6 時只得 18。', OKE + 'When n = 7, s = 3 + 4 + 5 + 6 + 7 = 25 > 20, while n = 6 gives only 18.'),
+   (k('8'), k('8'), 'n = 7 已令 s 大於 20。', 'n = 7 already makes s greater than 20.')], 2,
+  code='n = int(input())\ns = 0\nfor i in range(3, n + 1):\n    s = s + i\nprint(s)',
+  run=(lambda q: [int(_out(q['code'], [str(v)])) > 20 for v in (5, 6, 7, 8)] == [False, False, True, True], None))
+
+B26 = ['(a + b > c and c > b) or (c < a)', '(a + b < c) or (c < b and c > a)', '(a + b > c) and (c < b or c < a)', '(a + b > c or c < b) and (c < a)']
+Q('b', '〔2025 1A Q26〕', '設 <code>a = 4</code>、<code>b = 6</code> 及 <code>c = 9</code>。下列哪個布爾算式的結果是 <code>True</code>？',
+  'Suppose that <code>a = 4</code>, <code>b = 6</code> and <code>c = 9</code>. Which of the following Boolean expressions gives <code>True</code>?',
+  [(k(B26[0]), k(B26[0]), OK + 'a + b > c（10 > 9）及 c > b（9 > 6）都成立，and 為 True，整個 or 算式為 True。', OKE + 'a + b > c (10 > 9) and c > b (9 > 6) are both true, so the and part is True and the whole or is True.'),
+   (k(B26[1]), k(B26[1]), 'a + b < c 是 False；c < b 是 False，所以 and 部分亦是 False。', 'a + b < c is False; c < b is False, so the and part is also False.'),
+   (k(B26[2]), k(B26[2]), 'c < b 及 c < a 都是 False，括號內的 or 為 False。', 'c < b and c < a are both False, so the or in brackets is False.'),
+   (k(B26[3]), k(B26[3]), '括號部分為 True，但 c < a（9 < 4）是 False。', 'The bracketed part is True, but c < a (9 < 4) is False.')], 0,
+  run=(lambda q: [eval(e, {'a': 4, 'b': 6, 'c': 9}) for e in B26] == [True, False, False, False], None))
+
+Q('b', '〔2025 1A Q33〕', '執行以下程式時，下列哪個輸入值會令程式有輸出？', 'Which of the following input values makes the program below produce an output?',
+  [(k('5'), k('5'), '5 < 5 及 5 > 18 都不成立。', '5 < 5 and 5 > 18 are both false.'),
+   (k('12'), k('12'), '12 在 5 至 18 之間，兩個條件都不成立。', '12 is between 5 and 18, so neither condition is true.'),
+   (k('18'), k('18'), '18 > 18 不成立。', '18 > 18 is false.'),
+   (k('19'), k('19'), OK + '19 > 18 成立。', OKE + '19 > 18 is true.')], 3,
+  code='k = int(input())\nif k < 5 or k > 18:\n    print(k)',
+  run=(lambda q: [_out(q['code'], [str(v)]) != '' for v in (5, 12, 18, 19)] == [False, False, False, True], None))
+
+Q('b', '〔2026 1A Q36〕', '執行以下程式後，輸出是甚麼？', 'What is the output of the following program?',
+  [(k('0'), k('0'), '循環結束時 b 是 0，但輸出的是 a。', 'b is 0 when the loop ends, but a is printed.'),
+   (k('6'), k('6'), '請逐步追蹤：(a, b) 由 (84, 36) 變為 (36, 12)，再變為 (12, 0)。', 'Trace it: (a, b) goes from (84, 36) to (36, 12), then to (12, 0).'),
+   (k('12'), k('12'), OK + '(84, 36) → (36, 12) → (12, 0)，b 為 0 時停止，輸出 a = 12。', OKE + '(84, 36) → (36, 12) → (12, 0); the loop stops when b is 0 and prints a = 12.'),
+   (k('36'), k('36'), '循環執行了兩次，不是一次。', 'The loop runs twice, not once.')], 2,
+  code='a = 84\nb = 36\nwhile b != 0:\n    t = b\n    b = a % b\n    a = t\nprint(a)', run=([], '12'))
+
+Q('b', '〔2026 1A Q35〕', '執行以下程式後，n 的值是甚麼？', 'What is the value of n after the following program runs?',
+  [(k('-1'), k('-1'), OK + 'for 循環後 n = 8（最後一個 4 的倍數）；8 → 5 → 2 → -1，n = -1 時停止。', OKE + 'After the for loop, n = 8 (the last multiple of 4); then 8 → 5 → 2 → -1, stopping at n = -1.'),
+   (k('0'), k('0'), 'n 每次減 3，由 8 開始不會剛好等於 0。', 'n decreases by 3 from 8, so it never equals 0 exactly.'),
+   (k('2'), k('2'), 'n = 2 時 2 > 0 仍成立，會再減 3。', 'When n = 2, 2 > 0 is still true, so 3 is subtracted again.'),
+   (k('8'), k('8'), '8 只是 for 循環後的值，之後 while 循環會繼續改變 n。', '8 is only the value after the for loop; the while loop then changes n.')], 0,
+  code='n = 0\nfor i in range(1, 12):\n    if i % 4 == 0:\n        n = i\nwhile n > 0:\n    n = n - 3\nprint(n)', run=([], '-1'))
 
 # ======================= 驗證 =======================
 SETS = {'all3': [[1, 2], [1, 3], [2, 3], [1, 2, 3]], 'pick2of3': [[1], [2], [1, 3], [2, 3]], '2of4': [[1, 3], [1, 4], [2, 3], [2, 4]]}
