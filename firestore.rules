@@ -28,7 +28,7 @@ service cloud.firestore {
     }
 
     // 排行榜摘要：所有學校帳戶都可讀取；學生只可寫入自己的一份，教師可修改或刪除
-    // 暱稱：每 3 日只可更改一次（nickAt 記錄上次更改的伺服器時間）；教師可設 nickBanned 取消學生設定暱稱的權限
+    // 暱稱：每 7 日只可更改一次（nickAt 記錄上次更改的伺服器時間）；教師可設 nickBanned 取消學生設定暱稱的權限
     match /board/{email} {
       allow read: if signedIn();
       allow write: if isTeacher();
@@ -42,13 +42,13 @@ service cloud.firestore {
           // 暱稱沒有改變：nickAt 亦不可改變
           (request.resource.data.get('nick', '') == resource.data.get('nick', '')
             && request.resource.data.get('nickAt', null) == resource.data.get('nickAt', null))
-          // 暱稱有改變：未被取消權限、距離上次更改最少 3 日
+          // 暱稱有改變：未被取消權限、距離上次更改最少 7 日
           || (request.resource.data.get('nick', '') != resource.data.get('nick', '')
             && resource.data.get('nickBanned', false) == false
             && nickValueOk()
             && request.resource.data.nickAt == request.time
             && (resource.data.get('nickAt', null) == null
-                || request.time > resource.data.nickAt + duration.value(3, 'd')))
+                || request.time > resource.data.nickAt + duration.value(7, 'd')))
         );
     }
     function boardBasicsOk() {
