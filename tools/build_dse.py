@@ -245,6 +245,7 @@ def run_checks():
     assert A + B == 26
 run_checks()
 
+ASK_AFTER_CODE = {(2012, 32), (2013, 32), (2017, 32), (2022, 28), (2022, 31), (2024, 31)}
 out = []
 for q in QS:
     qid = f"{q['unit']}-{q['topic']}-DSE{q['year']}Q{q['no']:02d}"
@@ -264,6 +265,9 @@ for q in QS:
         o['ans'] = q['ans']
         o['zh'] = {'stem': q['zh'], 'opts': [[p[0], p[2]] for p in q['opts']]}
         o['en'] = {'stem': q['en'], 'opts': [[p[1], p[3]] for p in q['opts']]}
+    if (q['year'], q['no']) in ASK_AFTER_CODE:   # 試卷上問句在程式之後
+        for l in ('zh', 'en'):
+            head, ask = o[l]['stem'].rsplit('<br>', 1); o[l]['stem'], o[l]['ask'] = head, ask
     assert q['rate'] < 50
     out.append(o)
 assert len({o['id'] for o in out}) == len(out)

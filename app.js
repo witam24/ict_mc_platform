@@ -279,7 +279,7 @@ function qHTML(q,no,st){
       ${q.fmt?`<ul class="whylist">${d.itemWhy.map((w,i)=>`<li><span class="mono">(${i+1})</span> ${w}</li>`).join("")}</ul>`:""}
       ${q.src?(q.orig?`<span class="cite orig">${L("DSE 原題","HKDSE original")} ${esc(q.src)}${q.rate?" · "+L("答對率 ","correct rate ")+q.rate+"%":""}</span>`:`<span class="cite">${L("改編自","Adapted from")} ${esc(q.src)}</span>`):""}</div>`;
   }
-  return`<div class="mcq" data-q="${q.id}">${meta}<div class="stem">${d.stem}</div>${codeBlock(q)}${items}<div class="opts">${opts}</div>${after}</div>`;
+  return`<div class="mcq" data-q="${q.id}">${meta}<div class="stem">${d.stem}</div>${codeBlock(q)}${d.ask?`<div class="stem">${d.ask}</div>`:""}${items}<div class="opts">${opts}</div>${after}</div>`;
 }
 
 /* ----- 頁面骨架 ----- */
