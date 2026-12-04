@@ -403,7 +403,7 @@ function renderPractice(){
   if(ps&&ps.done){drawPracticeEnd(host);return}
   const savedT=JSON.parse(pref.get("pTopics")||"null"),savedN=pref.get("pNum")||"10";
   host.innerHTML=`<div class="bench-head"><div class="tag">${L("練習模式","PRACTICE")}</div><h2>${L("揀課題，逐題作答","Choose topics and answer one by one")}</h2>
-    <p class="goal">${L("選好答案後按「確定」。答對會即時顯示所有選項的解釋；答錯會先顯示所揀選項錯誤的原因，再試一次，之後才顯示正確答案。","Press Confirm after choosing. If you are right, all explanations are shown; if not, you see why your choice is wrong, try once more, and then the answer is shown.")}</p></div>
+    <p class="goal">${L("選好答案後按「確定」。答對會即時顯示所有選項的解釋；答錯會顯示所揀選項錯誤的原因。","Press Confirm after choosing. If you are right, all explanations are shown; if not, you see why your choice is wrong.")}</p></div>
   <div class="card">${topicPicker("p",savedT)}
     <fieldset class="pick"><legend>${L("題目來源","Questions from")}</legend><div class="row"><label class="check"><input type="radio" name="p-src" value="auto" checked> ${L("自動配搭","Auto mix")}</label><label class="check"><input type="radio" name="p-src" value="wrong"> ${L("只做錯題","Mistakes only")} <span class="muted small" id="pWrongN"></span></label></div></fieldset>
     <fieldset class="pick"><legend>${L("題數","Number of questions")}</legend><div class="row">${["5","10","20"].map(n=>`<label class="check"><input type="radio" name="p-num" value="${n}" ${n===savedN?"checked":""}> ${n}</label>`).join("")}</div></fieldset>
@@ -498,7 +498,7 @@ function renderTest(){
   if(ts&&ts.done){drawTestResult(host);return}
   const savedT=JSON.parse(pref.get("tTopics")||"null"),savedN=pref.get("tNum")||"20";
   host.innerHTML=`<div class="bench-head"><div class="tag">${L("測驗模式","TEST")}</div><h2>${L("限時作答，交卷後才看答案","Timed test with answers after you submit")}</h2>
-    <p class="goal">${L("時限按公開試計算：每題 1.5 分鐘（40 題 60 分鐘）。題目從所選課題隨機抽出，時間到會自動交卷。測驗期間按其他分頁會結束測驗。","The time limit follows the public exam: 1.5 minutes per question (40 in 60 minutes). Questions are drawn at random from the chosen topics, and the test is submitted automatically when time is up. Opening another tab during the test ends it.")}</p></div>
+    <p class="goal">${L("題目從所選課題隨機抽出，時間到會自動交卷。測驗期間按其他分頁會結束測驗。","Questions are drawn at random from the chosen topics, and the test is submitted automatically when time is up. Opening another tab during the test ends it.")}</p></div>
   <div class="card">${topicPicker("t",savedT)}
     <fieldset class="pick"><legend>${L("題數","Number of questions")}</legend><div class="row">${["10","20","40"].map(n=>`<label class="check"><input type="radio" name="t-num" value="${n}" ${n===savedN?"checked":""}> ${n}${L(" 題（"+fmtTime(n*SEC_PER_Q)+"）"," ("+fmtTime(n*SEC_PER_Q)+")")}</label>`).join("")}</div></fieldset>
     <div class="row"><button class="btn primary" id="tStart">${L("開始測驗","Start test")}</button><span class="small muted" id="tAvail"></span></div></div>`;
