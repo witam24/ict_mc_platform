@@ -33,7 +33,9 @@ service cloud.firestore {
       allow write: if isTeacher()
         || (signedIn() && email == me()
             && request.resource.data.total is int
-            && request.resource.data.total <= 2000);
+            && request.resource.data.total <= 2000
+            && (!('nick' in request.resource.data)
+                || (request.resource.data.nick is string && request.resource.data.nick.size() <= 12)));
     }
 
     // 作答紀錄：每個學生一份文件，只可讀寫自己的；教師可讀取全部
