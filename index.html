@@ -251,6 +251,11 @@ tr.qprev>td{background:var(--paper);padding:16px}
 .unit-h input{accent-color:var(--accent);margin:0}
 .unitpick .check{background:var(--surface)}
 .chips{gap:8px}
+table.board{width:100%;border-collapse:collapse}
+table.board th,table.board td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+table.board th{font-size:.8rem;color:var(--muted);font-weight:600}
+table.board td.num,table.board th.num{text-align:right;font-family:var(--f-mono)}
+table.board tr.me td{background:var(--accent-soft);font-weight:700}
 .chip{border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:var(--surface);cursor:pointer;font-weight:500;font-size:.9rem}
 .chip:hover{border-color:var(--accent)}
 .chip[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--ink);font-weight:700}
@@ -279,9 +284,9 @@ dialog.dex-dlg::backdrop{background:rgba(13,19,23,.55)}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="firebase-config.js?v=20261204b"></script>
-<script src="questions-c.js?v=20261204b"></script>
-<script src="questions-d.js?v=20261204b"></script>
-<script src="app.js?v=20261204b"></script>
+<script src="firebase-config.js?v=20261204c"></script>
+<script src="questions-c.js?v=20261204c"></script>
+<script src="questions-d.js?v=20261204c"></script>
+<script src="app.js?v=20261204c"></script>
 </body>
 </html>

@@ -44,7 +44,9 @@ const LocalStore={
   async addAttempts(u,list){const a=this._all();a.push(...list);pref.set("attempts",JSON.stringify(a))},
   async myAttempts(){return this._all()},
   async allAttempts(){return this._all()},
-  async allUsers(){const p=await this.getProfile();return[{uid:"demo",email:"demo@school.edu.hk",...p}]}
+  async allUsers(){const p=await this.getProfile();return[{uid:"demo",email:"demo@school.edu.hk",...p}]},
+  async saveBoard(u,d){pref.set("board",JSON.stringify({...JSON.parse(pref.get("board")||"{}"),...d}))},
+  async getBoard(field){const d=JSON.parse(pref.get("board")||"null");return d&&d[field]?[{email:"demo@school.edu.hk",...d}]:[]}
 };
 
 /* ---------- 數據儲存：Apps Script 模式（伺服器端函數見 Code.gs） ---------- */
@@ -104,21 +106,50 @@ const FbStore={
   async myAttempts(u){const d=await this.db.collection("progress").doc(u.email).get();return d.exists?(d.data().attempts||[]):[]},
   async allAttempts(){const q=await this.db.collection("progress").get();const out=[];q.forEach(d=>(d.data().attempts||[]).forEach(a=>out.push({...a,email:a.email||d.id})));return out},
   async allUsers(){const q=await this.db.collection("roster").get();const out=[];q.forEach(d=>out.push({uid:d.id,email:d.id,...d.data()}));return out},
-  async saveRoster(rows){
-    for(let i=0;i<rows.length;i+=400){
-      const b=this.db.batch();
-      rows.slice(i,i+400).forEach(r=>b.set(this.db.collection("roster").doc(r.email),{name:r.name,cls:r.cls,no:r.no}));
-      await b.commit();
-    }
-  }
+  async saveRoster(rows,removeEmails){
+    const ops=[];
+    rows.forEach(r=>{
+      ops.push(b=>b.set(this.db.collection("roster").doc(r.email),{name:r.name,cls:r.cls,no:r.no}));
+      ops.push(b=>b.set(this.db.collection("board").doc(r.email),{name:r.name,cls:r.cls},{merge:true}));
+    });
+    (removeEmails||[]).forEach(e=>{
+      ops.push(b=>b.delete(this.db.collection("roster").doc(e)));
+      ops.push(b=>b.delete(this.db.collection("board").doc(e)));
+    });
+    for(let i=0;i<ops.length;i+=400){const b=this.db.batch();ops.slice(i,i+400).forEach(f=>f(b));await b.commit()}
+  },
+  /* 排行榜：每個學生一份摘要（board/{電郵}），任何已登入的學校帳戶都可讀取，學生只可寫入自己的一份 */
+  async saveBoard(u,d){await this.db.collection("board").doc(u.email).set(d,{merge:true})},
+  async getBoard(field){const q=await this.db.collection("board").orderBy(field,"desc").limit(20).get();const out=[];q.forEach(d=>out.push({email:d.id,...d.data()}));return out}
 };
 const fbReady=()=>!!(FB.config&&FB.config.apiKey&&window.firebase);
+
+/* ---------- 排行榜計算 ----------
+   已完成 = 曾經答對的題目（與題目圖鑑相同）；本週 = 香港時間星期一 00:00 至星期日 23:59 首次答對的題目 */
+function weekInfo(ts){
+  const H=8*3600e3,d=new Date((ts==null?Date.now():ts)+H);
+  const day=(d.getUTCDay()+6)%7;                       /* 星期一 = 0 */
+  const start=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()-day)-H;
+  const m=new Date(start+H);                           /* 以該週星期一的日期作為欄位名稱，例如 w20261130 */
+  return{key:"w"+m.getUTCFullYear()+String(m.getUTCMonth()+1).padStart(2,"0")+String(m.getUTCDate()).padStart(2,"0"),start,end:start+7*86400e3};
+}
+function boardStats(){
+  const first={};MINE.forEach(a=>{if(a.correct&&(first[a.qid]==null||a.ts<first[a.qid]))first[a.qid]=a.ts});
+  const wk=weekInfo(),ids=Object.keys(first).filter(id=>QMAP[id]);
+  return{total:ids.length,week:ids.filter(id=>first[id]>=wk.start&&first[id]<wk.end).length,wk};
+}
+function syncBoard(){
+  if(!S||!S.saveBoard||!USER||USER.teacher||!PROFILE)return;
+  const b=boardStats();
+  const d={name:PROFILE.name||"",cls:PROFILE.cls||"",total:b.total,updated:Date.now()};d[b.wk.key]=b.week;
+  S.saveBoard(USER,d).catch(e=>console.error("排行榜未能更新",e));
+}
 
 /* ---------- 狀態 ---------- */
 let S=null,USER=null,PROFILE=null,MINE=[],LANG=pref.get("lang")==="en"?"en":"zh",TAB=pref.get("tab")||"practice";
 let bootError="",loginError="";
 const sess={practice:null,test:null};   /* 進行中的練習及測驗 */
-let teacherData=null;
+let teacherData=null,boardCache={};
 let timerId=null;
 
 /* ---------- 小工具 ---------- */
@@ -237,7 +268,8 @@ if(!USER){
 const notInRoster=!PROFILE&&!USER.teacher;
 
 /* ----- 主介面 ----- */
-const TABS=[["practice",L("練習","Practice")],["test",L("測驗","Test")],["wrong",L("錯題本","Mistakes")],["dex",L("題目圖鑑","Collection")],["progress",L("我的進度","My progress")]];
+const TABS=[["practice",L("練習","Practice")],["test",L("測驗","Test")],["wrong",L("錯題本","Mistakes")],["dex",L("題目圖鑑","Collection")],["board",L("排行榜","Leaderboard")],["progress",L("我的進度","My progress")]];
+if(!S.getBoard)TABS.splice(TABS.findIndex(t=>t[0]==="board"),1);   /* Apps Script 版沒有排行榜 */
 if(USER.teacher)TABS.push(["teacher",L("教師統計","Teacher view")]);
 if(!TABS.some(t=>t[0]===TAB))TAB="practice";
 frame(`<nav class="tabs" role="tablist" aria-label="${L("功能","Sections")}">${TABS.map((t,i)=>`<button type="button" role="tab" data-tab="${t[0]}" aria-selected="${t[0]===TAB}"><span class="n">${i+1}</span>${t[1]}</button>`).join("")}</nav>
@@ -262,7 +294,7 @@ function record(list){
   const base={uid:USER.uid,email:USER.email,cls:(PROFILE&&PROFILE.cls)||"",no:(PROFILE&&PROFILE.no)||""};
   const rows=list.map(a=>({...base,...a}));
   MINE.push(...rows);
-  return S.addAttempts(USER,rows).catch(e=>{console.error(e);toast(L("未能儲存作答紀錄：","Could not save your answers: ")+(e.code||e.message))});
+  return S.addAttempts(USER,rows).then(()=>{syncBoard();boardCache={}}).catch(e=>{console.error(e);toast(L("未能儲存作答紀錄：","Could not save your answers: ")+(e.code||e.message))});
 }
 function toast(msg){const d=document.createElement("div");d.className="toast";d.textContent=msg;document.body.appendChild(d);setTimeout(()=>d.remove(),5000)}
 function attemptRow(q,choice,mode,extra){return{qid:q.id,unit:q.unit,topic:q.topic,choice:choice==null?-1:choice,correct:choice===q._ans,mode,ts:Date.now(),...(extra||{})}}
@@ -448,6 +480,7 @@ function rosterCard(){
   card.innerHTML=`<h3>${L("學生名單","Class list")}</h3>
     <p class="small muted">${L("目前名單有 "+(teacherData.u||[]).length+" 人。由試算表複製四欄（電郵、姓名、班別、學號）貼在下面，每個學生一行；第一行如是標題會自動略過。電郵相同的會更新為新資料。","The list has "+(teacherData.u||[]).length+" students. Copy four columns (email, name, class, class number) from a spreadsheet and paste them below, one student per line; a heading row is skipped. Rows with an existing email are updated.")}</p>
     <textarea id="rosterTxt" rows="6" style="width:100%;font-family:var(--f-mono);font-size:.85rem" placeholder="s123456@${esc(FB_DOMAIN)}	陳大文	4A	12"></textarea>
+    <label class="check" style="width:max-content"><input type="checkbox" id="rosterReplace"> ${L("以這份名單取代整份名單（刪除不在這份名單內的學生，例如已畢業或離校的學生；他們的作答紀錄會保留）","Replace the whole list (remove students not on this list, e.g. those who have left; their answer records are kept)")}</label>
     <div class="row"><button type="button" class="btn primary" id="rosterSave">${L("上載名單","Upload list")}</button><span class="small" id="rosterMsg"></span></div>`;
   host.appendChild(card);
   $("#rosterSave").onclick=async()=>{
@@ -462,8 +495,11 @@ function rosterCard(){
     });
     if(bad.length){msg.textContent=L("第 "+bad.join("、")+" 行的電郵不是 @"+FB_DOMAIN+" 帳戶，請修正後再上載。","Lines "+bad.join(", ")+" do not have an @"+FB_DOMAIN+" email. Fix them and upload again.");return}
     if(!rows.length){msg.textContent=L("沒有可上載的資料。","Nothing to upload.");return}
+    const keep=new Set(rows.map(r=>r.email));
+    const remove=$("#rosterReplace").checked?(teacherData.u||[]).map(p=>String(p.email).toLowerCase()).filter(e=>!keep.has(e)):[];
+    if(remove.length&&!window.confirm(L("會從名單刪除 "+remove.length+" 名學生（作答紀錄會保留）。確定嗎？","This removes "+remove.length+" students from the list (their records are kept). Continue?")))return;
     msg.textContent=L("上載中……","Uploading…");
-    try{await S.saveRoster(rows);teacherData=null;toast(L("已上載 "+rows.length+" 名學生。","Uploaded "+rows.length+" students."));renderTeacher()}
+    try{await S.saveRoster(rows,remove);teacherData=null;toast(L("已上載 "+rows.length+" 名學生。","Uploaded "+rows.length+" students."));renderTeacher()}
     catch(e){msg.textContent=L("未能上載：","Could not upload: ")+(e.code||e.message)}
   };
 }
@@ -472,18 +508,19 @@ function rosterCard(){
    曾經答對的題目才會解鎖，可按下重溫題目、答案及解釋；答錯或未做過的題目以「?」顯示，不會顯示答案。 */
 function renderDex(){
   const host=$("#tab-dex");
-  const got=new Set(MINE.filter(a=>a.correct).map(a=>a.qid)),tried=new Set(MINE.map(a=>a.qid));
+  const T_ALL=!!USER.teacher;   /* 教師版本：全部題目開啟 */
+  const got=T_ALL?new Set(QB.map(q=>q.id)):new Set(MINE.filter(a=>a.correct).map(a=>a.qid)),tried=new Set(MINE.map(a=>a.qid));
   const plain=h=>String(h).replace(/<[^>]+>/g," ").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&amp;/g,"&").replace(/\s+/g," ").trim();
   const no={};unitsWithQ().forEach(u=>QB.filter(q=>q.unit===u).forEach((q,i)=>no[q.id]=u+"-"+String(i+1).padStart(3,"0")));
   const done=QB.filter(q=>got.has(q.id)).length;
   const tile=q=>{
     if(!got.has(q.id)){const t=tried.has(q.id);
       return`<div class="tile unk" title="${t?L("答錯了，答對後便會解鎖","Wrong so far. Answer it correctly to unlock it"):L("未做過","Not done yet")}"><span class="no">${no[q.id]}${t?`<b class="tried">${L("未答對","Not yet")}</b>`:""}</span><span class="qm" aria-label="${L("未解鎖","Locked")}">?</span></div>`}
-    return`<button type="button" class="tile done ok" data-dex="${q.id}" title="${L("按此重溫","Press to review")}"><span class="no">${no[q.id]}<b>✓</b></span><span class="snip">${esc(plain(q[LANG].stem))}</span></button>`};
+    return`<button type="button" class="tile done ${T_ALL?"":"ok"}" data-dex="${q.id}" title="${L("按此重溫","Press to review")}"><span class="no">${no[q.id]}${T_ALL?"":"<b>✓</b>"}</span><span class="snip">${esc(plain(q[LANG].stem))}</span></button>`};
   const us=unitsWithQ();let fu=pref.get("dexUnit")||"";if(fu&&!us.includes(fu))fu="";
   const chip=(v,label,n,tot)=>`<button type="button" class="chip" data-du="${v}" aria-pressed="${fu===v}">${esc(label)} <span class="muted small">${n} / ${tot}</span></button>`;
-  host.innerHTML=`<div class="bench-head"><div class="tag">${L("題目圖鑑","COLLECTION")}</div><h2>${L("已收集 "+done+" / "+QB.length+" 題","Collected "+done+" of "+QB.length)}</h2>
-    <p class="goal">${L("答對的題目會在圖鑑解鎖，按一下可以重溫題目、答案及解釋。答錯或未做過的題目以「?」顯示，到練習或測驗答對後便會解鎖。","Questions you answer correctly are unlocked here. Press one to review it with the answer and explanations. Questions you got wrong or have not done show “?” until you answer them correctly in Practice or Test.")}</p></div>
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("題目圖鑑","COLLECTION")}</div><h2>${T_ALL?L("全部 "+QB.length+" 題","All "+QB.length+" questions"):L("已收集 "+done+" / "+QB.length+" 題","Collected "+done+" of "+QB.length)}</h2>
+    ${T_ALL?`<p class="goal">${L("教師版本：全部題目已開啟，按一下可查看題目、答案及解釋。學生只會看到自己答對的題目。","Teacher view: every question is open; press one to see it with the answer and explanations. Students only see the questions they have answered correctly.")}</p>`:""}<p class="goal" ${T_ALL?"hidden":""}>${L("答對的題目會在圖鑑解鎖，按一下可以重溫題目、答案及解釋。答錯或未做過的題目以「?」顯示，到練習或測驗答對後便會解鎖。","Questions you answer correctly are unlocked here. Press one to review it with the answer and explanations. Questions you got wrong or have not done show “?” until you answer them correctly in Practice or Test.")}</p></div>
   <div class="row chips" role="group" aria-label="${L("按單元篩選","Filter by unit")}">${chip("",L("全部","All"),done,QB.length)}${us.map(u=>{const uq=QB.filter(q=>q.unit===u);return chip(u,T(UNITS[u]),uq.filter(q=>got.has(q.id)).length,uq.length)}).join("")}</div>
   ${us.filter(u=>!fu||u===fu).map(u=>{const uq=QB.filter(q=>q.unit===u),ud=uq.filter(q=>got.has(q.id)).length;
     return`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(T(UNITS[u]))}</h3><span class="score">${ud} / ${uq.length}</span></div><div class="bar"><i style="width:${ud*100/uq.length}%"></i></div>
@@ -494,7 +531,7 @@ function renderDex(){
 }
 function openDex(id,label){
   const q=QMAP[id];
-  if(!MINE.some(a=>a.qid===id&&a.correct))return;   /* 未答對的題目不顯示答案 */
+  if(!USER.teacher&&!MINE.some(a=>a.qid===id&&a.correct))return;   /* 未答對的題目不顯示答案（教師除外） */
   let d=$("#dexDlg");if(d)d.remove();
   d=document.createElement("dialog");d.id="dexDlg";d.className="dex-dlg";
   d.innerHTML=`${qHTML(q,label,{chosen:null,reveal:true,preview:true})}
@@ -504,6 +541,37 @@ function openDex(id,label){
   d.addEventListener("click",e=>{if(e.target===d)d.close()});
   d.addEventListener("close",()=>d.remove());
   d.showModal();
+}
+
+/* ========== 排行榜 ========== */
+function renderBoard(){
+  const host=$("#tab-board"),wk=weekInfo(),me=boardStats();
+  const kind=pref.get("boardKind")==="week"?"week":"all",field=kind==="week"?wk.key:"total";
+  const fmtD=t=>{const d=new Date(t+8*3600e3);return(d.getUTCMonth()+1)+"/"+d.getUTCDate()};
+  const range=fmtD(wk.start)+" – "+fmtD(wk.end-1);
+  const chip=(v,label)=>`<button type="button" class="chip" data-bk="${v}" aria-pressed="${kind===v}">${label}</button>`;
+  host.innerHTML=`<div class="bench-head"><div class="tag">${L("排行榜","LEADERBOARD")}</div><h2>${kind==="week"?L("本週新星","Rising stars this week"):L("總排行榜","Overall")}</h2>
+    <p class="goal">${kind==="week"?L("按本週（"+range+"）新完成的題目數量排名。題目第一次答對便算完成，每週一重新計算。","Ranked by questions completed for the first time this week ("+range+"). The count restarts every Monday."):L("按已完成的題目數量排名。題目曾經答對便算完成，與題目圖鑑的「已收集」相同。","Ranked by the number of questions completed (answered correctly at least once), the same as Collected in the Collection.")}</p></div>
+  <div class="row chips">${chip("all",L("總排行榜","Overall"))}${chip("week",L("本週新星","This week"))}<button type="button" class="btn" id="bdRefresh">${L("重新載入","Reload")}</button></div>
+  ${USER.teacher||!PROFILE?"":`<p class="small muted">${L("你的成績：已完成 <b>"+me.total+"</b> 題；本週新完成 <b>"+me.week+"</b> 題。","You: <b>"+me.total+"</b> completed; <b>"+me.week+"</b> new this week.")}</p>`}
+  ${!USER.teacher&&!PROFILE?`<p class="note warn small">${L("你的帳戶不在學生名單內，所以不會出現在排行榜。","Your account is not on the class list, so it does not appear on the leaderboard.")}</p>`:""}
+  <div class="card" id="bdCard"><p class="loading">${L("載入中……","Loading…")}</p></div>`;
+  host.querySelectorAll("[data-bk]").forEach(b=>b.onclick=()=>{pref.set("boardKind",b.dataset.bk);renderBoard()});
+  $("#bdRefresh").onclick=()=>{boardCache={};renderBoard()};
+  const draw=rows=>{
+    rows=rows.filter(r=>(r[field]||0)>0).sort((a,b)=>(b[field]||0)-(a[field]||0)||(a.updated||0)-(b.updated||0));
+    const card=$("#bdCard");if(!card)return;
+    if(!rows.length){card.innerHTML=`<p class="muted">${kind==="week"?L("本週還未有人完成新題目。","No one has completed a new question this week yet."):L("還未有人完成題目。","No one has completed a question yet.")}</p>`;return}
+    let rank=0,prev=null;
+    card.innerHTML=`<table class="board"><thead><tr><th>${L("名次","Rank")}</th><th>${L("班別","Class")}</th><th>${L("姓名","Name")}</th><th class="num">${kind==="week"?L("本週完成","This week"):L("已完成","Completed")}</th></tr></thead><tbody>${rows.map((r,i)=>{
+      const v=r[field]||0;if(v!==prev){rank=i+1;prev=v}
+      const medal=rank<=3?["🥇","🥈","🥉"][rank-1]+" ":"";
+      return`<tr class="${r.email===USER.email?"me":""}"><td>${medal}${rank}</td><td>${esc(r.cls||"")}</td><td>${esc(r.name||"")}</td><td class="num">${v}</td></tr>`}).join("")}</tbody></table>
+      <p class="small muted">${L("只顯示首 20 名；同分時較早達到的排前。","Top 20 only; on a tie, whoever got there first ranks higher.")}</p>`;
+  };
+  if(boardCache[field]){draw(boardCache[field]);return}
+  S.getBoard(field).then(rows=>{boardCache[field]=rows;if(TAB==="board")draw(rows)})
+    .catch(e=>{const c=$("#bdCard");if(c)c.innerHTML=`<p class="verdict no">${L("未能讀取排行榜","Could not load the leaderboard")}<small>${esc(e.code||e.message)}${L("。請確認 firestore.rules 已加入排行榜（board）的規則並已發布。",". Check that firestore.rules includes the board rules and has been published.")}</small></p>`});
 }
 
 /* ========== 4 我的進度 ========== */
@@ -581,16 +649,20 @@ function renderTeacherCore(){
   };
   host.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.view,row=$("#prev-"+id);row.hidden=!row.hidden;
-    if(!row.hidden&&!row.firstElementChild.innerHTML)row.firstElementChild.innerHTML=qHTML(QMAP[id],id,{chosen:null,reveal:true,preview:true});
+    b.textContent=row.hidden?L("查看","View"):L("收起","Close");b.setAttribute("aria-expanded",String(!row.hidden));
+    if(!row.hidden&&!row.firstElementChild.innerHTML){
+      row.firstElementChild.innerHTML=qHTML(QMAP[id],id,{chosen:null,reveal:true,preview:true})+`<div class="row"><button type="button" class="btn" data-close-prev>${L("收起","Close")}</button></div>`;
+      row.querySelector("[data-close-prev]").onclick=()=>{row.hidden=true;b.textContent=L("查看","View");b.setAttribute("aria-expanded","false");b.scrollIntoView({block:"nearest"})};
+    }
   });
 }
 
-const RENDER={practice:renderPractice,test:renderTest,wrong:renderWrong,dex:renderDex,progress:renderProgress,teacher:renderTeacher};
+const RENDER={practice:renderPractice,test:renderTest,wrong:renderWrong,dex:renderDex,board:renderBoard,progress:renderProgress,teacher:renderTeacher};
 showTab(TAB,false);
 }
 
 async function afterLogin(){
-  try{PROFILE=await S.getProfile(USER);MINE=await S.myAttempts(USER)}
+  try{PROFILE=await S.getProfile(USER);MINE=await S.myAttempts(USER);syncBoard()}
   catch(e){bootError=(e.code||e.message)+"";}
   start();
 }

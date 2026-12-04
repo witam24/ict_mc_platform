@@ -27,6 +27,15 @@ service cloud.firestore {
       allow write: if isTeacher();
     }
 
+    // 排行榜摘要：所有學校帳戶都可讀取；學生只可寫入自己的一份，教師可修改或刪除
+    match /board/{email} {
+      allow read: if signedIn();
+      allow write: if isTeacher()
+        || (signedIn() && email == me()
+            && request.resource.data.total is int
+            && request.resource.data.total <= 2000);
+    }
+
     // 作答紀錄：每個學生一份文件，只可讀寫自己的；教師可讀取全部
     match /progress/{email} {
       allow read: if signedIn() && (email == me() || isTeacher());
