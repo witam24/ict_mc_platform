@@ -23,14 +23,56 @@
 
 | 檔案 | 用途 |
 |---|---|
-| `gas/Code.gs` | **貼到 Apps Script**：伺服器端程式；**需要修改**學校網域及教師電郵 |
-| `gas/Index.html` | **貼到 Apps Script**：整個網頁（已合併樣式、題庫及程式） |
+| `firebase-config.js` | **Firebase 設定**：貼上 Firebase 專案的 config，並填寫學校網域及教師電郵 |
+| `firestore.rules` | **Firestore 存取權限**：只准學校帳戶存取；學生只可讀寫自己的紀錄；**需要修改**學校網域及教師電郵 |
+| `firebase.json` | Firebase Hosting 設定（只在用 Firebase Hosting 時需要） |
+| `gas/Code.gs` | （備用）**貼到 Apps Script**：伺服器端程式；**需要修改**學校網域及教師電郵 |
+| `gas/Index.html` | （備用）**貼到 Apps Script**：整個網頁（已合併樣式、題庫及程式） |
 | `gas/appsscript.json` | Apps Script 專案設定（可選） |
-| `index.html`、`app.js`、`questions-c.js`、`questions-d.js` | 原始檔；直接開啟 `index.html` 會以**示範模式**運作（不用登入，紀錄只存於該瀏覽器） |
+| `index.html`、`app.js`、`questions-c.js`、`questions-d.js` | 網頁本身。`firebase-config.js` 已填寫時以 Firebase 運作；未填寫時以**示範模式**運作（不用登入，紀錄只存於該瀏覽器） |
 | `tools/build_gas.py` | 修改原始檔後，重新產生 `gas/Index.html` |
 | `tools/build_d.py` | 必修 D 題庫的原始資料；執行 `python3 tools/build_d.py questions-d.js` 會核對所有程式題的答案並產生 `questions-d.js` |
 
-## 部署步驟（約 10 分鐘）
+## 以 Firebase 部署（建議，約 20 分鐘）
+
+用**個人 Google 帳戶**建立 Firebase 專案（免費 Spark 計劃，不用信用卡），登入則限制為學校網域的帳戶。
+
+### 1. 建立 Firebase 專案
+1. 以個人帳戶打開 <https://console.firebase.google.com> → **新增專案**。專案 ID 會成為網址的一部分（例如 `stc-ict-mc` → `https://stc-ict-mc.web.app`），宜短而易記。Google Analytics 可以不啟用。
+2. **Build → Authentication → 開始使用 → Sign-in method → Google → 啟用**，填寫支援電郵後儲存。
+3. **Build → Firestore Database → 建立資料庫** → 選 **正式版模式（production mode）**，位置選 `asia-east2 (Hong Kong)`。
+4. **專案設定（齒輪）→ 一般 → 你的應用程式 → 網頁（`</>`）** → 註冊應用程式（不用勾選 Hosting），複製顯示的 `firebaseConfig`。
+
+### 2. 修改設定並上傳到 GitHub
+1. `firebase-config.js`：把 `firebaseConfig` 的六個值貼到 `config`；`schoolDomain` 填學校網域（例如 `stc.edu.hk`）；`teacherEmails` 填教師的學校電郵。這些值本身是公開的，可以放在公開的 repo。
+2. `firestore.rules`：修改 `emailInSchool()` 內的網域（點號寫成 `[.]`，例如 `stc[.]edu[.]hk`）及 `isTeacher()` 內的教師電郵。
+3. 回到 Firebase 主控台 **Firestore Database → 規則（Rules）**，刪除原有內容，貼上 `firestore.rules` 的全部內容 → **發布**。
+
+### 3. 放上網（二選一）
+- **GitHub Pages（最簡單，不用安裝任何程式）**：repo 的 **Settings → Pages → Build and deployment** 揀 **Deploy from a branch**，分支 `main`、資料夾 `/ (root)` → Save。約一分鐘後網址是 `https://witam24.github.io/ict_mc_platform/`。然後在 Firebase **Authentication → 設定 → 已授權的網域** 加入 `witam24.github.io`。
+- **Firebase Hosting（網址較短）**：電腦需安裝 Node.js，然後在 repo 資料夾執行 `npm install -g firebase-tools`、`firebase login`、`firebase use --add`（揀你的專案）、`firebase deploy`。網址是 `https://專案ID.web.app`，已自動授權，不用另外加網域。
+
+### 4. 上載學生名單
+以教師帳戶登入 → **教師統計** 分頁最底的「學生名單」：由試算表複製四欄（電郵、姓名、班別、學號）貼上 → **上載名單**。學生登入後頁頂只顯示姓名；名單中沒有的學生仍可使用，但會看到提示。
+
+### 更新平台或題庫
+- GitHub Pages：把修改推送到 `main`，約一分鐘後自動更新。
+- Firebase Hosting：推送後再執行一次 `firebase deploy`。
+- 網頁的程式檔已加上版本號，學生重新載入便會用新版本。
+
+### 常見問題（Firebase）
+- **學生按登入後出現「此應用程式已被封鎖」或「存取遭拒」**：學校 Google Workspace 管理員限制了第三方應用程式存取學校帳戶。請 IT 同事在 **管理控制台 → 安全性 → API 控制項 → 應用程式存取權控管** 把這個 Firebase 應用程式設為「信任」，或容許學生帳戶登入未設定的第三方應用程式。
+- **學生看到「只接受 @… 的學校帳戶」**：學生用了私人帳戶登入。請按登入後在帳戶選擇畫面揀學校帳戶。
+- **登入視窗沒有出現**：瀏覽器封鎖了彈出式視窗，平台會改為轉頁登入；如仍不成功，請允許該網站的彈出式視窗。
+- **教師看不到「教師統計」或讀取失敗**：檢查 `firebase-config.js` 的 `teacherEmails` 及 `firestore.rules` 的 `isTeacher()` 是否都有你的電郵，並已在主控台**發布**規則。
+- **免費額度**：Spark 計劃每日 50,000 次讀取及 20,000 次寫入。每次交答案寫入 1 次；學生登入約讀取 2 次；教師開啟統計讀取的次數約等於學生人數。一般學校使用遠低於上限。
+- **非學校帳戶能否登入**：Google 登入本身無法完全阻止私人帳戶完成登入，但平台會立即把它登出，而 `firestore.rules` 亦會拒絕它讀寫任何數據。
+
+## 以 Google Apps Script 部署（備用）
+
+如學校帳戶可以使用 Apps Script，亦可以按以下步驟部署；`gas/Index.html` 不包含 Firebase 部分。
+
+### 部署步驟（約 10 分鐘）
 
 1. 以學校教師帳戶打開 <https://script.google.com> → **新專案**，把專案命名為「ICT MC 練習平台」。
 2. 把預設的 `程式碼.gs` 內容全部刪除，貼上 `gas/Code.gs` 的內容，然後修改最上面兩項：
@@ -51,11 +93,11 @@
 >
 > 每年升班時，只需更新 `users` 工作表的班別及學號。
 
-### 更新平台或題庫
+### 更新平台或題庫（Apps Script）
 1. 用新的 `gas/Index.html`（或 `gas/Code.gs`）取代 Apps Script 內的檔案並儲存。
 2. **部署 → 管理部署作業** → 按鉛筆圖示 → 版本揀 **新版本** → **部署**。網址保持不變。
 
-### 常見問題
+### 常見問題（Apps Script）
 - **學生看到「請以學校 Google 帳戶開啟」**：瀏覽器同時登入了多個 Google 帳戶時，Apps Script 可能用了非學校帳戶。請學生登出其他帳戶，或用無痕視窗只登入學校帳戶。
 - **學生看到「名單中找不到你的帳戶」**：檢查 `users` 工作表的電郵是否與學生的學校帳戶完全相同（大小寫不影響）。
 - **之前已部署舊版本**：舊版的 `users` 工作表標題是 `email | cls | no | updated`。請把標題改為 `email | name | cls | no`，再貼上學生名單。
@@ -64,11 +106,12 @@
 
 ## 新增題目或單元
 1. 在 `questions-*.js` 加入題目物件（格式見檔案開首的說明）。新增單元時建立新的題庫檔（如 `questions-a.js`），在 `index.html` 加入對應的 `<script>`，並在 `app.js` 的 `UNITS` 加入單元及課題名稱。練習、測驗的課題選擇及題目圖鑑會自動按單元分組顯示（只顯示已有題目的單元）。
-2. 執行 `python3 tools/build_gas.py .` 重新產生 `gas/Index.html`，再按上面「更新」步驟部署。
+2. Firebase：推送到 GitHub（如用 Firebase Hosting 再執行 `firebase deploy`）。Apps Script：執行 `python3 tools/build_gas.py .` 重新產生 `gas/Index.html`，再按上面「更新」步驟部署。
 
 組合題只需填寫 `fmt` 及 `truth`，答案及每個選項的解釋由程式自動產生。
 
 ## 數據及私隱
-- 只儲存學校電郵、姓名、班別、學號（由教師提供的名單）及作答紀錄（題號、所選答案、對錯、時間），全部存於教師的學校雲端硬碟。
-- 學生的電郵由 Google 帳戶取得，學生不能冒認他人；學生只可讀取自己的紀錄，只有 `TEACHER_EMAILS` 的教師可讀取全部紀錄。
+- 只儲存學校電郵、姓名、班別、學號（由教師上載的名單）及作答紀錄（題號、所選答案、對錯、時間）。Firebase 版存於教師個人帳戶的 Firebase 專案（Firestore，香港數據中心）；Apps Script 版存於教師的學校雲端硬碟。
+- 學生的電郵由 Google 帳戶取得，學生不能冒認他人；學生只可讀寫自己的紀錄，只有教師名單內的帳戶可讀取全部紀錄及修改學生名單。
+- 數據存於個人帳戶的專案，請先確認符合學校處理學生個人資料的指引；學年完結後可在 Firestore 刪除 `progress` 及 `roster`。
 - 題庫存於網頁內，懂得查看原始碼的學生可以看到答案；平台用於練習，不宜作正式評估。

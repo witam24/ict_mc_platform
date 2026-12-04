@@ -8,6 +8,7 @@ for f in ['questions-c.js','questions-d.js','app.js']:
     m=re.search(r'<script src="'+re.escape(f)+r'(\?[^"]*)?"></script>',html)
     assert m,f
     html=html[:m.start()]+'<script>\n'+js+'\n</script>'+html[m.end():]
+html=re.sub(r'<script src="(https://www\.gstatic\.com/firebasejs/[^"]+|firebase-config\.js[^"]*)"></script>\n?','',html)
 html=html.replace('<meta name="viewport" content="width=device-width, initial-scale=1">\n','')
 html=html.replace('<meta name="claude:viewport-fit-sides" content="cover">\n','')
 open(os.path.join(d,'gas','Index.html'),'w',encoding='utf-8').write(html)

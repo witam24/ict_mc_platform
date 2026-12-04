@@ -61,6 +61,59 @@ const GasStore={
   allUsers(){return gsr("apiAllUsers")}
 };
 
+/* ---------- 數據儲存：Firebase 模式（設定見 firebase-config.js，存取權限見 firestore.rules） ----------
+   roster/{電郵}：學生名單（姓名、班別、學號），只有教師可寫入
+   progress/{電郵}：該學生的全部作答紀錄（attempts 陣列），學生只可讀寫自己的文件 */
+const FB=window.FIREBASE_SETUP||{};
+const FB_DOMAIN=String(FB.schoolDomain||"").toLowerCase();
+const FB_TEACHERS=(FB.teacherEmails||[]).map(e=>String(e).toLowerCase());
+const FbStore={
+  mode:"firebase",
+  _wrap(u){
+    if(!u)return null;
+    const e=String(u.email||"").toLowerCase();
+    if(!FB_DOMAIN||!e.endsWith("@"+FB_DOMAIN)){
+      this.auth.signOut();
+      loginError=LANG==="en"?"Only @"+FB_DOMAIN+" school accounts are accepted. You used "+e+".":"只接受 @"+FB_DOMAIN+" 的學校帳戶。你剛才使用的是 "+e+"。";
+      return null;
+    }
+    return{uid:e,email:e,name:u.displayName||e,teacher:FB_TEACHERS.includes(e)};
+  },
+  async init(){
+    firebase.initializeApp(FB.config);
+    this.auth=firebase.auth();this.db=firebase.firestore();
+    try{await this.auth.getRedirectResult()}catch(e){loginError=e.code||e.message}
+    const u=await new Promise(res=>{const off=this.auth.onAuthStateChanged(x=>{off();res(x)})});
+    return this._wrap(u);
+  },
+  async signIn(){
+    const p=new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({hd:FB_DOMAIN,prompt:"select_account"});
+    try{const r=await this.auth.signInWithPopup(p);return this._wrap(r.user)}
+    catch(e){
+      if(e.code==="auth/popup-blocked"||e.code==="auth/operation-not-supported-in-this-environment"){await this.auth.signInWithRedirect(p);return null}
+      if(e.code==="auth/popup-closed-by-user"||e.code==="auth/cancelled-popup-request")return null;
+      throw e;
+    }
+  },
+  async signOut(){await this.auth.signOut()},
+  async getProfile(u){const d=await this.db.collection("roster").doc(u.email).get();return d.exists?d.data():null},
+  async addAttempts(u,list){
+    await this.db.collection("progress").doc(u.email).set({email:u.email,attempts:firebase.firestore.FieldValue.arrayUnion(...list),updated:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+  },
+  async myAttempts(u){const d=await this.db.collection("progress").doc(u.email).get();return d.exists?(d.data().attempts||[]):[]},
+  async allAttempts(){const q=await this.db.collection("progress").get();const out=[];q.forEach(d=>(d.data().attempts||[]).forEach(a=>out.push({...a,email:a.email||d.id})));return out},
+  async allUsers(){const q=await this.db.collection("roster").get();const out=[];q.forEach(d=>out.push({uid:d.id,email:d.id,...d.data()}));return out},
+  async saveRoster(rows){
+    for(let i=0;i<rows.length;i+=400){
+      const b=this.db.batch();
+      rows.slice(i,i+400).forEach(r=>b.set(this.db.collection("roster").doc(r.email),{name:r.name,cls:r.cls,no:r.no}));
+      await b.commit();
+    }
+  }
+};
+const fbReady=()=>!!(FB.config&&FB.config.apiKey&&window.firebase);
+
 /* ---------- 狀態 ---------- */
 let S=null,USER=null,PROFILE=null,MINE=[],LANG=pref.get("lang")==="en"?"en":"zh",TAB=pref.get("tab")||"practice";
 let bootError="",loginError="";
@@ -129,7 +182,7 @@ function qHTML(q,no,st){
 
 /* ----- 頁面骨架 ----- */
 const demo=S&&S.mode==="demo";
-const userBox=USER?`<span class="who" title="${esc(USER.email)}">${esc(PROFILE&&PROFILE.name?PROFILE.name:USER.email)}</span>`:"";
+const userBox=USER?`<span class="who" title="${esc(USER.email)}">${esc(PROFILE&&PROFILE.name?PROFILE.name:USER.email)}</span>${S.mode==="firebase"?`<button type="button" class="lang-btn" id="outBtn">${L("登出","Sign out")}</button>`:""}`:"";
 const header=`<header class="top">
   <div class="top-row">
     <div><div class="eyebrow">${L("HKDSE ICT · 卷一甲部 多項選擇題","HKDSE ICT · PAPER 1A MULTIPLE-CHOICE")}</div><h1>${L("MC 練習平台","MC Practice Platform")}</h1></div>
@@ -138,7 +191,7 @@ const header=`<header class="top">
       <div class="size-ctl"><span>${L("字體","Text size")}</span><button type="button" id="fontDown" aria-label="${L("縮小字體","Smaller text")}">A−</button><button type="button" id="fontUp" aria-label="${L("放大字體","Larger text")}">A+</button></div>
     </div>
   </div>
-  ${demo?`<p class="note warn small">${L("示範模式：這是直接開啟的網頁，不用登入，作答紀錄只存於這個瀏覽器。正式使用請按 README 部署為 Google Apps Script 網頁應用程式。","Demo mode: this page was opened directly, so no sign-in is needed and records are kept only in this browser. For real use, deploy it as a Google Apps Script web app (see the README).")}</p>`:""}
+  ${demo?`<p class="note warn small">${L("示範模式：這是直接開啟的網頁，不用登入，作答紀錄只存於這個瀏覽器。正式使用請按 README 設定 Firebase。","Demo mode: no sign-in is needed and records are kept only in this browser. For real use, set up Firebase as described in the README.")}</p>`:""}
 </header>`;
 const footer=`<footer>
   <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question.")}</p>
@@ -148,6 +201,11 @@ const footer=`<footer>
 function frame(inner){
   $("#app").innerHTML=header+inner+footer;
   $("#langBtn").onclick=()=>{LANG=zh?"en":"zh";start()};
+  const ob=$("#outBtn");if(ob)ob.onclick=()=>{
+    const out=()=>S.signOut().then(()=>location.reload());
+    if(testActive()){infoDialog(`<h3>${L("測驗進行中","Test in progress")}</h3><p>${L("登出會結束測驗並立即交卷。確定要登出嗎？","Signing out ends the test and submits it now. Sign out?")}</p>`,[{label:L("繼續作答","Keep working"),primary:true},{label:L("交卷並登出","Submit and sign out"),run:()=>{finishTest();setTimeout(out,800)}}]);return}
+    out();
+  };
   $("#fontDown").onclick=()=>{sizeIdx=Math.max(0,sizeIdx-1);applySize()};
   $("#fontUp").onclick=()=>{sizeIdx=Math.min(SIZES.length-1,sizeIdx+1);applySize()};
   applySize();
@@ -155,7 +213,19 @@ function frame(inner){
 function applySize(){document.documentElement.style.fontSize=SIZES[sizeIdx]+"px";pref.set("size",SIZES[sizeIdx])}
 
 /* ----- 錯誤／登入／個人資料 ----- */
-if(bootError){frame(`<main><div class="card"><p class="verdict no">${L("平台未能啟動","The platform could not start")}<small>${esc(bootError)}</small></p><p class="small">${L("請檢查 Code.gs 的設定（學校網域、教師電郵）及網絡連線，然後重新載入。","Check the settings in Code.gs (school domain, teacher emails) and the network connection, then reload.")}</p></div></main>`);return}
+if(bootError){frame(`<main><div class="card"><p class="verdict no">${L("平台未能啟動","The platform could not start")}<small>${esc(bootError)}</small></p><p class="small">${L("請檢查 firebase-config.js 及 firestore.rules 的設定（學校網域、教師電郵）、學生名單及網絡連線，然後重新載入。","Check the settings in firebase-config.js and firestore.rules (school domain, teacher emails), the class list and the network connection, then reload.")}</p></div></main>`);return}
+if(!USER&&S.mode==="firebase"){
+  frame(`<main><section class="tab"><div class="bench-head"><div class="tag">${L("登入","SIGN IN")}</div><h2>${L("請以學校 Google 帳戶登入","Sign in with your school Google account")}</h2>
+    <p class="goal">${L("平台只接受 @"+esc(FB_DOMAIN)+" 的學校帳戶。","Only @"+esc(FB_DOMAIN)+" school accounts are accepted.")}</p></div>
+    <div class="card">${loginError?`<p class="note warn small">${esc(loginError)}</p>`:""}<div class="row"><button class="btn primary" id="loginBtn">${L("以學校 Google 帳戶登入","Sign in with school Google account")}</button></div></div></section></main>`);
+  $("#loginBtn").onclick=async()=>{
+    loginError="";$("#loginBtn").disabled=true;
+    try{const u=await S.signIn();if(u){USER=u;await afterLogin();return}}
+    catch(e){console.error(e);loginError=String(e.code||e.message||e)}
+    start();
+  };
+  return;
+}
 if(!USER){
   frame(`<main><section class="tab"><div class="bench-head"><div class="tag">${L("未能登入","NOT SIGNED IN")}</div><h2>${L("請以學校 Google 帳戶開啟","Please open with your school Google account")}</h2>
     <p class="goal">${L("平台只接受學校網域的 Google 帳戶。請先在瀏覽器登入學校帳戶（如同時登入了多個帳戶，請先登出其他帳戶），然後重新開啟平台的連結。","Only school Google accounts are accepted. Sign in to your school account in the browser (if you are signed in to several accounts, sign out of the others first), then open the platform link again.")}</p></div>
@@ -372,6 +442,32 @@ function renderWrong(){
   host.querySelectorAll("[data-redo]").forEach(b=>b.onclick=()=>startPractice([b.dataset.redo]));
 }
 
+/* 教師上載學生名單（Firebase 模式）：由試算表複製「電郵、姓名、班別、學號」四欄貼上 */
+function rosterCard(){
+  const host=$("#tab-teacher"),card=document.createElement("div");card.className="card";
+  card.innerHTML=`<h3>${L("學生名單","Class list")}</h3>
+    <p class="small muted">${L("目前名單有 "+(teacherData.u||[]).length+" 人。由試算表複製四欄（電郵、姓名、班別、學號）貼在下面，每個學生一行；第一行如是標題會自動略過。電郵相同的會更新為新資料。","The list has "+(teacherData.u||[]).length+" students. Copy four columns (email, name, class, class number) from a spreadsheet and paste them below, one student per line; a heading row is skipped. Rows with an existing email are updated.")}</p>
+    <textarea id="rosterTxt" rows="6" style="width:100%;font-family:var(--f-mono);font-size:.85rem" placeholder="s123456@${esc(FB_DOMAIN)}	陳大文	4A	12"></textarea>
+    <div class="row"><button type="button" class="btn primary" id="rosterSave">${L("上載名單","Upload list")}</button><span class="small" id="rosterMsg"></span></div>`;
+  host.appendChild(card);
+  $("#rosterSave").onclick=async()=>{
+    const msg=$("#rosterMsg"),rows=[],bad=[];
+    $("#rosterTxt").value.split(/\r?\n/).forEach((line,i)=>{
+      if(!line.trim())return;
+      const c=line.split(/\t|,/).map(x=>x.trim());
+      const e=(c[0]||"").toLowerCase();
+      if(i===0&&!e.includes("@"))return;
+      if(!e.endsWith("@"+FB_DOMAIN)){bad.push(i+1);return}
+      rows.push({email:e,name:c[1]||"",cls:(c[2]||"").toUpperCase(),no:c[3]||""});
+    });
+    if(bad.length){msg.textContent=L("第 "+bad.join("、")+" 行的電郵不是 @"+FB_DOMAIN+" 帳戶，請修正後再上載。","Lines "+bad.join(", ")+" do not have an @"+FB_DOMAIN+" email. Fix them and upload again.");return}
+    if(!rows.length){msg.textContent=L("沒有可上載的資料。","Nothing to upload.");return}
+    msg.textContent=L("上載中……","Uploading…");
+    try{await S.saveRoster(rows);teacherData=null;toast(L("已上載 "+rows.length+" 名學生。","Uploaded "+rows.length+" students."));renderTeacher()}
+    catch(e){msg.textContent=L("未能上載：","Could not upload: ")+(e.code||e.message)}
+  };
+}
+
 /* ========== 題目圖鑑 ==========
    曾經答對的題目才會解鎖，可按下重溫題目、答案及解釋；答錯或未做過的題目以「?」顯示，不會顯示答案。 */
 function renderDex(){
@@ -431,11 +527,15 @@ function renderProgress(){
 
 /* ========== 5 教師統計 ========== */
 function renderTeacher(){
+  renderTeacherCore();
+  if(teacherData&&S.saveRoster)rosterCard();
+}
+function renderTeacherCore(){
   const host=$("#tab-teacher");
   if(!teacherData){
     host.innerHTML=`<div class="bench-head"><div class="tag">${L("教師統計","TEACHER VIEW")}</div><h2>${L("全班作答分析","Class results")}</h2></div><div class="card"><p class="loading">${L("載入中……","Loading…")}</p></div>`;
     Promise.all([S.allAttempts(),S.allUsers()]).then(([a,u])=>{teacherData={a,u};if(TAB==="teacher")renderTeacher()})
-      .catch(e=>{host.querySelector(".card").innerHTML=`<p class="verdict no">${L("未能讀取數據","Could not read the data")}<small>${esc(e.code||e.message)}${L("。請確認 Code.gs 的 TEACHER_EMAILS 已包括你的帳戶。",". Check that your email is in TEACHER_EMAILS in Code.gs.")}</small></p>`});
+      .catch(e=>{host.querySelector(".card").innerHTML=`<p class="verdict no">${L("未能讀取數據","Could not read the data")}<small>${esc(e.code||e.message)}${L("。請確認 firestore.rules 及 firebase-config.js 的教師名單已包括你的帳戶。",". Check that your email is in TEACHER_EMAILS in Code.gs.")}</small></p>`});
     return;
   }
   const R={};(teacherData.u||[]).forEach(p=>R[String(p.email).toLowerCase()]=p);
@@ -497,7 +597,7 @@ async function afterLogin(){
 
 async function boot(){
   try{
-    S=(window.google&&google.script&&google.script.run)?GasStore:LocalStore;
+    S=fbReady()?FbStore:(window.google&&google.script&&google.script.run)?GasStore:LocalStore;
     USER=await S.init();
     if(USER){await afterLogin();return}
   }catch(e){console.error(e);bootError=String(e&&(e.code||e.message)||e)}

@@ -1,0 +1,39 @@
+rules_version = '2';
+// 部署前請修改兩處：
+//   1. emailInSchool() 內的學校網域（點號要寫成 [.]，例如 school[.]edu[.]hk）
+//   2. isTeacher() 內的教師電郵（須與 firebase-config.js 的 teacherEmails 相同）
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 只接受已驗證、屬於學校網域的 Google 帳戶
+    function signedIn() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && emailInSchool();
+    }
+    function emailInSchool() {
+      return request.auth.token.email.lower().matches('.*@school[.]edu[.]hk');
+    }
+    function me() { return request.auth.token.email.lower(); }
+    function isTeacher() {
+      return signedIn() && me() in [
+        'teacher@school.edu.hk'
+      ];
+    }
+
+    // 學生名單：學生只可讀取自己的一行；只有教師可讀取全部及寫入
+    match /roster/{email} {
+      allow read: if signedIn() && (email == me() || isTeacher());
+      allow write: if isTeacher();
+    }
+
+    // 作答紀錄：每個學生一份文件，只可讀寫自己的；教師可讀取全部
+    match /progress/{email} {
+      allow read: if signedIn() && (email == me() || isTeacher());
+      allow create, update: if signedIn() && email == me()
+        && request.resource.data.email == me()
+        && request.resource.data.attempts.size() <= 20000;
+      allow delete: if isTeacher();
+    }
+  }
+}
