@@ -17,6 +17,11 @@ const SEC_PER_Q=90; /* 卷一甲部：40 題 60 分鐘 → 每題 1.5 分鐘 */
 
 /* ---------- 單元及課題 ---------- */
 const UNITS={
+  A:{zh:"必修 A　資訊處理",en:"Compulsory A · Information Processing",topics:{
+    a:{zh:"A(a) 資訊處理簡介",en:"A(a) Introduction to information processing"},
+    b:{zh:"A(b) 數據組織及數據控制",en:"A(b) Data organisation and data control"},
+    c:{zh:"A(c) 數據表示",en:"A(c) Data representation"},
+    d:{zh:"A(d) 數據操縱和分析",en:"A(d) Data manipulation and analysis"}}},
   C:{zh:"必修 C　互聯網及其應用",en:"Compulsory C · The Internet and its Applications",topics:{
     a:{zh:"C(a) 建網及互聯網基本知識",en:"C(a) Networking and Internet basics"},
     b:{zh:"C(b) 互聯網服務及應用",en:"C(b) Internet services and applications"},
@@ -303,7 +308,7 @@ const header=`<header class="top">
   ${demo?`<p class="note warn small">${L("示範模式：這是直接開啟的網頁，不用登入，作答紀錄只存於這個瀏覽器。正式使用請按 README 設定 Firebase。","Demo mode: no sign-in is needed and records are kept only in this browser. For real use, set up Firebase as described in the README.")}</p>`:""}
 </header>`;
 const footer=`<footer>
-  <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題；註明「DSE 原題」的是考評局卷一甲部答對率低於 50% 的原題（只收必修 C、D 課題），附當年答對率。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question; questions marked \"HKDSE original\" are original Paper 1A questions (Compulsory C and D only) that fewer than 50% of candidates answered correctly, shown with that year's correct rate.")}</p>
+  <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題；註明「DSE 原題」的是考評局卷一甲部答對率低於 50% 的原題（只收必修 A、C、D 課題），附當年答對率。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question; questions marked \"HKDSE original\" are original Paper 1A questions (Compulsory A, C and D only) that fewer than 50% of candidates answered correctly, shown with that year's correct rate.")}</p>
   <p>${L("題庫","Question bank")}: ${QB.length} ${L("題","questions")} · ${Object.keys(UNITS).map(u=>T(UNITS[u])).join(" / ")}</p>
 </footer>`;
 

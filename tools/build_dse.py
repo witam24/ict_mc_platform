@@ -1,4 +1,4 @@
-# 產生 questions-dse.js：HKDSE 卷一甲部答對率低於 50% 的原題（只收必修 C、D 課題），不作改寫。
+# 產生 questions-dse.js：HKDSE 卷一甲部答對率低於 50% 的原題（只收必修 A、C、D 課題），不作改寫。
 # 題目、選項按考評局中英文試卷原文；解說為本平台撰寫。答對率取自各年「答案／評卷參考」。
 import json, sys
 
@@ -13,6 +13,153 @@ ALL3 = [[1, 2], [1, 3], [2, 3], [1, 2, 3]]
 P2O3 = [[1], [2], [1, 3], [2, 3]]
 OK, OKE = '正確。', 'Correct. '
 Y, YE, N, NE = '正確：', 'Correct: ', '錯誤：', 'Incorrect: '
+
+# ============================ 必修 A ============================
+CB('A', 'c', 2013, 11, 37, ALL3, [1, 2], '在 8 位元二進制反碼中，以下哪些運作可引致溢出誤差？', 'With 8-bit two\'s complement representation, which of the following operations can produce an overflow error?',
+   [('兩個正整數相加', 'Addition of two positive integers', Y + '結果可能超過 +127。（試卷中文版的「反碼」即英文版的 two\'s complement，二補碼。）', YE + 'the result may go above +127.'),
+    ('兩個負整數相加', 'Addition of two negative integers', Y + '結果可能小於 −128。', YE + 'the result may go below −128.'),
+    ('一正整數和一負整數相加', 'Addition of a positive integer and a negative integer', N + '結果一定在兩數之間，不會超出範圍。', NE + 'the result always lies between the two numbers, so it stays in range.')])
+
+S('A', 'd', 2013, 16, 39, '小嘉使用試算表的「假設」分析來解決一問題，以下哪一句子關於這項分析是正確的？', 'Cathy uses \'what-if\' analysis in a spreadsheet to solve a problem. Which of the following statements about the analysis is correct?',
+  [('這項「假設」分析涉及不同數據集。', 'The \'what-if\' analysis involves different data sets.', OK + '假設分析以不同的輸入數據集，比較對結果的影響。', OKE + 'What-if analysis compares the effect of different sets of input data on the result.'),
+   ('這項「假設」分析涉及這個問題的不同描述。', 'The \'what-if\' analysis involves different descriptions of the problem.', '問題本身不變，改變的是輸入數據。', 'The problem stays the same; only the input data changes.'),
+   ('這個問題涉及一數據庫檔案。', 'The problem involves a database file.', '假設分析在試算表內進行，不需要數據庫檔案。', 'What-if analysis is done in a spreadsheet and needs no database file.'),
+   ('這個問題涉及一文件檔案。', 'The problem involves a document file.', '假設分析與文件檔案無關。', 'What-if analysis has nothing to do with document files.')], 0)
+
+S('A', 'c', 2015, 2, 23, '把下列 4 個位元二進制補碼數字，以遞增方式排列。<br>(1) <code>1000</code>　(2) <code>0100</code>　(3) <code>0111</code>　(4) <code>1111</code>',
+  'Arrange the following 4-bit numbers using two\'s complement representation in ascending order.<br>(1) <code>1000</code>　(2) <code>0100</code>　(3) <code>0111</code>　(4) <code>1111</code>',
+  [('(4) < (1) < (3) < (2)', '(4) < (1) < (3) < (2)', '1111 是 −1，比 1000（−8）大。', '1111 is −1, which is greater than 1000 (−8).'),
+   ('(1) < (4) < (2) < (3)', '(1) < (4) < (2) < (3)', OK + '(1) = −8，(4) = −1，(2) = 4，(3) = 7。', OKE + '(1) = −8, (4) = −1, (2) = 4, (3) = 7.'),
+   ('(2) < (3) < (1) < (4)', '(2) < (3) < (1) < (4)', '最左位元是 1 的是負數，應排在前面。', 'Numbers starting with 1 are negative and come first.'),
+   ('(3) < (2) < (4) < (1)', '(3) < (2) < (4) < (1)', '這是把它們當作無符號數字的相反次序。', 'This treats them as unsigned numbers, in reverse.')], 1)
+
+S('A', 'c', 2015, 5, 46, '有 10,000 名選手參加某馬拉松比賽。每名選手的其中一隻鞋內附貼了一枚 RFID（無線射頻識別系統）標籤，儲存獨一識別號碼。每枚標籤最少需要多少儲存容量？',
+  '10,000 runners participate in a marathon competition. Each runner has a unique identity code stored in a RFID (radio-frequency identification) tag on one of his or her shoes. What is the minimum storage size required in each tag?',
+  [('1 字節', '1 byte', '1 字節只有 2⁸ = 256 種組合。', '1 byte gives only 2⁸ = 256 combinations.'),
+   ('2 字節', '2 bytes', OK + '2 字節 = 16 位元，有 2¹⁶ = 65 536 種組合，足夠 10 000 名選手。', OKE + '2 bytes = 16 bits, giving 2¹⁶ = 65 536 combinations, enough for 10 000 runners.'),
+   ('3 字節', '3 bytes', '2 字節已經足夠。', '2 bytes are already enough.'),
+   ('4 字節', '4 bytes', '若以文字儲存 4 位數字才需更多字節；以二進制儲存 2 字節已足夠。', '2 bytes in binary are already enough.')], 1)
+
+S('A', 'd', 2016, 1, 37, '在試算表儲存格內輸入某體育學會的 5 位數字會員號碼 00001, 00002, ..., 99999，須使用下列哪個儲存格格式？',
+  'In a spreadsheet, 5-digit membership numbers for a sports club, 00001, 00002, ..., 99999, are entered in some cells. Which of the following cell formats should be used?',
+  [('通用格式', 'General format', '通用格式會把 00001 當作數值 1，刪去前導零。', 'General format treats 00001 as the number 1 and drops the leading zeros.'),
+   ('數值格式', 'Number format', '數值格式會刪去前導零。', 'Number format drops the leading zeros.'),
+   ('文字格式', 'Text format', OK + '會員號碼不用作計算，以文字格式才可保留前導零。', OKE + 'Membership numbers are not used in calculations, and text format keeps the leading zeros.'),
+   ('科學記號格式', 'Scientific notation format', '科學記號格式用於很大或很小的數值。', 'Scientific notation is for very large or very small numbers.')], 2)
+
+S('A', 'c', 2016, 2, 18, '某裝置分別使用 8 個位元和 16 個位元來儲存一個字符和一個整數。需要多少個字節來儲存字串「<code>HKDSE5</code>」？',
+  'In a device, 8 bits and 16 bits are used to store a character and an integer respectively. How many bytes are required to store the string \'<code>HKDSE5</code>\'?',
+  [('6 個字節', '6 bytes', OK + '字串中的「5」也是字符，6 個字符 × 1 字節 = 6 字節。', OKE + 'The "5" in a string is also a character, so 6 characters × 1 byte = 6 bytes.'),
+   ('7 個字節', '7 bytes', '「5」是字符，不是以 16 位元儲存的整數。', 'The "5" is a character, not a 16-bit integer.'),
+   ('48 個字節', '48 bytes', '48 是位元數目，不是字節。', '48 is the number of bits, not bytes.'),
+   ('56 個字節', '56 bytes', '單位及計算都有誤。', 'Both the unit and the working are wrong.')], 0)
+
+S('A', 'c', 2016, 8, 39, '<code>1111 1111</code> 是一個 8 位二進制補碼數字，其十進制數值是什麼？', '<code>11111111</code> is an 8-bit number using two\'s complement representation. What is its decimal value?',
+  [('−1', '−1', OK + '反轉得 0000 0000，加 1 得 1，所以是 −1；或 255 − 256 = −1。', OKE + 'Inverting gives 0000 0000, adding 1 gives 1, so it is −1; or 255 − 256 = −1.'),
+   ('0', '0', '0 是 0000 0000。', '0 is 0000 0000.'),
+   ('1', '1', '最左位元是 1，表示負數。', 'The leftmost bit is 1, so it is negative.'),
+   ('255', '255', '這是以無符號整數解讀的結果。', 'This reads it as an unsigned integer.')], 0)
+
+S('A', 'd', 2017, 10, 44, '在數據庫管理系統內使用表格的主要好處是什麼？', 'What is the major benefit of using a form in a database management system?',
+  [('簡化輸入數據', 'Simplifies data entry.', OK + '表格（表單）提供易用的輸入介面，亦可減少輸入錯誤。', OKE + 'A form gives an easy input interface and can reduce input errors.'),
+   ('簡化列印報告', 'Simplifies report printing.', '列印報告用報表功能。', 'Reports are printed with the report feature.'),
+   ('節省儲存空間', 'Saves storage space.', '表格不會減少儲存空間。', 'A form does not save storage space.'),
+   ('在單一數據庫表篩選數據', 'Filters data in a single database table.', '篩選數據用篩選或查詢功能。', 'Filtering uses the filter or query feature.')], 0)
+
+S('A', 'c', 2017, 12, 39, '下列運算涉及 8 位二補碼數字。哪一項會產生上溢錯誤？', 'The following calculations involve 8-bit numbers using two\'s complement representation. Which one will generate an overflow error?',
+  [('<code>0001 0101 + 1000 1000</code>', '<code>0001 0101 + 1000 1000</code>', '21 + (−120) = −99，正數加負數不會溢出。', '21 + (−120) = −99; a positive plus a negative never overflows.'),
+   ('<code>0111 0011 + 1000 1000</code>', '<code>0111 0011 + 1000 1000</code>', '115 + (−120) = −5，不會溢出。', '115 + (−120) = −5; no overflow.'),
+   ('<code>1100 0110 + 1000 1000</code>', '<code>1100 0110 + 1000 1000</code>', OK + '(−58) + (−120) = −178，小於 −128；兩個負數相加得出正數 0100 1110。', OKE + '(−58) + (−120) = −178, below −128; two negatives give the positive 0100 1110.'),
+   ('<code>1111 1100 + 1000 1000</code>', '<code>1111 1100 + 1000 1000</code>', '(−4) + (−120) = −124，在範圍內。', '(−4) + (−120) = −124, within range.')], 2)
+
+S('A', 'c', 2018, 7, 48, '某公司設計了一個處理員工記錄的流動應用程式。每筆記錄中，以 10 個位元來儲存員工號碼和 12 個字節來儲存中文姓名。這個流動應用程式可支援多少筆員工記錄？',
+  'A company designs a mobile application to process staff records. In each record, 10 bits are used to store staff numbers and 12 bytes are used to store Chinese names. How many staff records can the mobile application support?',
+  [('2¹⁰', '2¹⁰', OK + '每筆記錄有獨一的員工號碼，10 位元只有 2¹⁰ 個不同號碼；姓名可以重複，與記錄數目無關。', OKE + 'Each record needs a unique staff number, and 10 bits give only 2¹⁰ different numbers; names can repeat and do not limit the number of records.'),
+   ('2¹²', '2¹²', '12 是姓名的字節數，與記錄數目無關。', '12 is the number of bytes for names, which does not limit the records.'),
+   ('2²²', '2²²', '不應把員工號碼的位元與姓名的字節相加。', 'Do not add the bits of the staff number to the bytes of the name.'),
+   ('2⁹⁶', '2⁹⁶', '12 字節 = 96 位元是姓名，同名的員工可以有不同記錄。', '12 bytes = 96 bits are for names; staff with the same name can have different records.')], 0)
+
+S('A', 'c', 2018, 11, 38, '某文字檔包含字符串「<code>*IT*</code>」。志明利用一個程式去檢視該字符串以十六進制表示的 ASCII 編碼，如下展示：<br><code>2A 49 54 2A</code><br>儲存該字符串需要多少個位元？',
+  'A text file contains a character string \'<code>*IT*</code>\'. Peter uses a program to view the ASCII codes of the character string in the hexadecimal number system, as shown below:<br><code>2A 49 54 2A</code><br>How many bits are required to store the character string?',
+  [('8', '8', '每個字符要 8 位元，4 個字符共 32 位元。', 'Each character needs 8 bits, so 4 characters need 32 bits.'),
+   ('16', '16', '每個十六進制數字代表 4 位元，每個字符有 2 個十六進制數字，即 8 位元。', 'Each hex digit is 4 bits, and each character has 2 hex digits, i.e. 8 bits.'),
+   ('32', '32', OK + '4 個字符 × 8 位元 = 32 位元。', OKE + '4 characters × 8 bits = 32 bits.'),
+   ('64', '64', '每個字符是 8 位元，不是 16 位元。', 'Each character is 8 bits, not 16.')], 2)
+
+CB('A', 'c', 2018, 12, 24, ALL3, [1, 2, 3], '下列哪些元素可以包括在 PDF 檔案內？', 'Which of the following elements can be included in a PDF file?',
+   [('照片', 'Photos', Y + 'PDF 可以包含圖像。', YE + 'PDF can contain images.'),
+    ('視像', 'Videos', Y + 'PDF 可以嵌入多媒體元素。', YE + 'PDF can embed multimedia.'),
+    ('超連結', 'Hyperlinks', Y + 'PDF 可以包含超連結。', YE + 'PDF can contain hyperlinks.')])
+
+CB('A', 'c', 2019, 1, 44, P2O3, [2], '下列哪項（些）關於二進制補碼的句子是正確的？', 'Which of the following statements about two\'s complement is/are correct?',
+   [('算術運算中不會出現溢出誤差。', 'Overflow errors will not occur in arithmetic operations.', N + '兩個同號的數相加可能溢出。', NE + 'adding two numbers of the same sign may overflow.'),
+    ('8 位元數字的最大值是 <code>0111 1111</code>。', 'The maximum value for an 8-bit number is <code>01111111</code>.', Y + '0111 1111 = +127。', YE + '0111 1111 = +127.'),
+    ('8 位元數字的最小值是 <code>1111 1111</code>。', 'The minimum value for an 8-bit number is <code>11111111</code>.', N + '1111 1111 是 −1；最小值是 1000 0000（−128）。', NE + '1111 1111 is −1; the minimum is 1000 0000 (−128).')])
+
+STU = '<div class="tablewrap"><table class="sheet"><caption>STUDENT</caption><tr><th>NAME</th><th>SID</th><th>CLASS</th></tr><tr><td>John Ho</td><td>18110</td><td>1A</td></tr><tr><td>Mary Li</td><td>09544</td><td>2C</td></tr><tr><td>Peter Wong</td><td>17623</td><td>3B</td></tr><tr><td>Greg Li</td><td>06308</td><td>2A</td></tr><tr><td>⋮</td><td>⋮</td><td>⋮</td></tr></table></div>'
+CB('A', 'd', 2019, 6, 49, P2O3, [2], '參考以下數據庫表 STUDENT：' + STU + 'STUDENT 中的 SID 可能是什麼數據類型？', 'Refer to the following database table STUDENT.' + STU + 'What is/are the possible data type(s) for SID in STUDENT?',
+   [('整數', 'Integer', N + '09544、06308 有前導零，以整數儲存會失去前導零。', NE + '09544 and 06308 have leading zeros, which an integer would lose.'),
+    ('字符', 'Character', Y + '可以保留前導零；SID 不用作計算。', YE + 'it keeps the leading zeros, and SID is not used in calculations.'),
+    ('布爾', 'Boolean', N + '布爾只有真或假兩個值。', NE + 'Boolean has only two values, true or false.')])
+
+S('A', 'd', 2019, 7, 33, '參考以下數據庫表 STUDENT：' + STU + '將 STUDENT 匯出至試算表。哪項試算表功能可產生與在 DBMS 工具下執行下列 SQL 指令後的輸出相似？<br><code>SELECT CLASS, COUNT(*) FROM STUDENT GROUP BY CLASS</code>',
+  'Refer to the following database table STUDENT.' + STU + 'STUDENT is exported into a spreadsheet. What spreadsheet feature produces a similar output to executing the following SQL command in a DBMS tool?<br><code>SELECT CLASS, COUNT(*) FROM STUDENT GROUP BY CLASS</code>',
+  [('排序', 'Sorting', '排序只改變次序，不會計算每班人數。', 'Sorting only changes the order; it does not count each class.'),
+   ('在公式內使用儲存格參照', 'Cell references in formulas', '儲存格參照本身不會按班別分組計算。', 'Cell references alone do not group and count by class.'),
+   ('物件連結與嵌入', 'Object Linking and Embedding', '這是把其他程式的物件放入文件的功能。', 'This puts objects from other programs into a file.'),
+   ('樞紐分析表', 'Pivot table', OK + '以 CLASS 作列、計數作值，即可得出每班人數。', OKE + 'With CLASS in ROWS and a count in VALUES, it gives the number in each class.')], 3)
+
+CB('A', 'c', 2020, 8, 41, P2O3, [2], '莉莉傳送了附有一份文件的電郵，該文件是 PDF 格式，而不是 DOC 格式。原因可能是什麼？', 'Mary sends an email with a document in PDF instead of DOC format. What is/are the possible reason(s) for this?',
+   [('可加密此文件。', 'The document can be encrypted.', N + 'DOC 文件同樣可以加密，這不是改用 PDF 的原因。', NE + 'DOC files can also be encrypted, so this is not a reason to choose PDF.'),
+    ('可保留此文件的頁面設計。', 'The page layout of the document can be preserved.', Y + 'PDF 在不同電腦上顯示的版面一致。', YE + 'PDF looks the same on different computers.'),
+    ('可包含多媒體元素。', 'Multimedia elements can be included.', N + 'DOC 文件同樣可以包含多媒體元素。', NE + 'DOC files can also include multimedia.')])
+
+S('A', 'c', 2021, 2, 42, '下列哪個以 8 位元二進制補碼表示數字的加法運算，會引至上溢錯誤？', 'Which of the following additions of numbers in 8-bit two\'s complement representation will result in an overflow error?',
+  [('<code>0011 0110 + 0011 1100</code>', '<code>0011 0110 + 0011 1100</code>', '54 + 60 = 114，在範圍內。', '54 + 60 = 114, within range.'),
+   ('<code>0100 0010 + 1000 0001</code>', '<code>0100 0010 + 1000 0001</code>', '66 + (−127) = −61，正數加負數不會溢出。', '66 + (−127) = −61; a positive plus a negative never overflows.'),
+   ('<code>1001 1100 + 1111 0110</code>', '<code>1001 1100 + 1111 0110</code>', '(−100) + (−10) = −110，在範圍內。', '(−100) + (−10) = −110, within range.'),
+   ('<code>1011 1010 + 1100 0100</code>', '<code>1011 1010 + 1100 0100</code>', OK + '(−70) + (−60) = −130，小於 −128；兩個負數相加得出正數 0111 1110。', OKE + '(−70) + (−60) = −130, below −128; two negatives give the positive 0111 1110.')], 3)
+
+S('A', 'b', 2022, 1, 39, '某電腦接收了三組數據序列如下，每組序列包含一個奇偶檢驗位，發現其中兩組序列在傳送時損壞了。<br>第一組：<code>0101 0111</code><br>第二組：<code>1101 0101</code><br>第三組：<code>1110 1011</code><br>以下哪項最能描述此情況？（損壞的數據序列；奇偶檢驗）',
+  'A computer receives the three data sequences, shown below. Each sequence includes a parity bit. Two of the sequences are found to be corrupted during transmission.<br>First: <code>0101 0111</code><br>Second: <code>1101 0101</code><br>Third: <code>1110 1011</code><br>Which of the following best describes the situation? (Corrupted data sequence; Parity check)',
+  [('第一組和第二組；偶數', 'The first and second; Even', OK + '第一、二組各有 5 個 1（奇數），第三組有 6 個 1（偶數）。只有兩組出錯，所以是偶檢驗下第一、二組損壞。', OKE + 'The first and second each have 5 ones (odd) and the third has 6 (even). Only two are corrupted, so it is even parity with the first two corrupted.'),
+   ('第二組和第三組；偶數', 'The second and third; Even', '第三組有 6 個 1，符合偶檢驗。', 'The third has 6 ones, which fits even parity.'),
+   ('第一組和第二組；奇數', 'The first and second; Odd', '第一、二組有奇數個 1，在奇檢驗下是正確的。', 'The first and second have an odd number of ones, which is correct under odd parity.'),
+   ('第二組和第三組；奇數', 'The second and third; Odd', '第二組有 5 個 1，在奇檢驗下是正確的。', 'The second has 5 ones, which is correct under odd parity.')], 0)
+
+S('A', 'a', 2022, 6, 43, '下列哪項是正確的？（資訊處理；例子）', 'Which of the following is correct? (Information process; Example)',
+  [('數據收集；製作統計圖表', 'Data collection; Creating a statistical chart', '製作統計圖表屬數據演示。', 'Creating a chart is data presentation.'),
+   ('數據預備；輸入前核實問卷資料', 'Data preparation; Validating questionnaires before input', OK + '輸入前檢查問卷屬數據預備。', OKE + 'Checking questionnaires before input is data preparation.'),
+   ('數據處理；把問卷排序以便輸入數據', 'Data processing; Sorting questionnaires for data entry', '為輸入而排好問卷屬數據組織／預備，不是處理。', 'Sorting questionnaires for entry is organisation or preparation, not processing.'),
+   ('數據組織；設計線上問卷', 'Data organisation; Designing an online questionnaire', '設計問卷屬數據收集的準備。', 'Designing a questionnaire prepares for data collection.')], 1)
+
+CB('A', 'c', 2022, 11, 25, P2O3, [1], '為什麼字符在電腦內需要以一些例如 ASCII 的字符集來表示？', 'Why should characters be represented by character sets such as ASCII in computers?',
+   [('標準化數據的表示', 'To standardise the data representation', Y + '不同電腦以相同編碼表示同一字符，才可以互通。', YE + 'computers must use the same code for each character to exchange data.'),
+    ('加強數據加密', 'To enhance the data encryption', N + '字符集與加密無關。', NE + 'character sets have nothing to do with encryption.'),
+    ('電腦內的數據是以二進制數字來儲存的', 'As data in computers is stored in binary numbers', N + '這只說明需要編碼，不是需要「字符集」標準的原因。2022 年只有 25% 考生答對。', NE + 'this only shows coding is needed, not why a standard character set is needed. Only 25% of candidates got this right in 2022.')])
+
+S('A', 'c', 2022, 20, 7, '有一百個 300GB 的監控視像檔案。在沒有任何檔案重組和壓縮下，需要多少個 2TB 硬碟來儲存所有視像檔案呢？',
+  'There are one hundred 300GB surveillance video files. Without any file reorganisation and compression, how many 2TB hard disks are needed to store all the video files?',
+  [('15', '15', '以總容量 30 000 GB ÷ 2048 GB 計算會忽略檔案不能分拆。', 'Dividing the total 30 000 GB by 2048 GB ignores that files cannot be split.'),
+   ('16', '16', '仍然是以總容量相除。', 'This still divides the total size.'),
+   ('17', '17', OK + '每個 2 TB 硬碟只放得下 6 個 300 GB 檔案（2048 ÷ 300 ≈ 6.8），100 ÷ 6 ≈ 16.7，要 17 個。2022 年只有 7% 考生答對。', OKE + 'Each 2 TB disk holds only 6 files of 300 GB (2048 ÷ 300 ≈ 6.8), and 100 ÷ 6 ≈ 16.7, so 17 disks. Only 7% of candidates got this right in 2022.'),
+   ('32', '32', '每個硬碟可放 6 個檔案，不是 3 個。', 'Each disk holds 6 files, not 3.')], 2)
+
+CB('A', 'c', 2023, 4, 32, ALL3, [1, 2, 3], '在以下 8 位元表示法中，哪些會令整數 <code>01100000</code> 與 <code>01100000</code> 相加時產生溢出誤差？', 'In which of the following 8-bit representations will adding the integers <code>01100000</code> and <code>01100000</code> produce an overflow error?',
+   [('符號及值', 'Sign-and-magnitude', Y + '96 + 96 = 192，超出 +127，結果的符號位變成 1。', YE + '96 + 96 = 192, beyond +127, and the sign bit becomes 1.'),
+    ('一補碼', 'Ones\' complement', Y + '最大值同樣只有 +127。', YE + 'the maximum is also only +127.'),
+    ('二補碼', 'Two\'s complement', Y + '最大值是 +127，192 超出範圍。2023 年只有 32% 考生答對。', YE + 'the maximum is +127, so 192 is out of range. Only 32% of candidates got this right in 2023.')])
+
+CB('A', 'c', 2024, 3, 31, P2O3, [2, 3], '以下哪個／些是圖像檔案格式？', 'Which of the following is/are image file format(s)?',
+   [('mov', 'mov', N + 'mov 是視像格式。', NE + 'mov is a video format.'),
+    ('png', 'png', Y + 'png 是點陣圖像格式。', YE + 'png is a bitmap image format.'),
+    ('ai', 'ai', Y + 'ai 是向量圖形格式。2024 年 64% 考生只選了 png。', YE + 'ai is a vector graphics format. In 2024, 64% of candidates chose png only.')])
+
+S('A', 'd', 2024, 11, 38, '參考以下試算表：' + '<div class="tablewrap"><table class="sheet"><tr><th></th><th>A</th><th>B</th></tr><tr><th>1</th><td>Choice</td><td>Point</td></tr><tr><th>2</th><td>P</td><td>3</td></tr><tr><th>3</th><td>P</td><td>3</td></tr><tr><th>4</th><td>Q</td><td>3</td></tr><tr><th>5</th><td>Q</td><td>0</td></tr><tr><th>6</th><td>P</td><td>0</td></tr><tr><th>7</th><td>Q</td><td>0</td></tr></table></div>' + '以下兩條公式的結果是什麼？<br><code>=COUNT(B2:B7)</code>　<code>=RANK(3, B2:B7)</code>', 'Refer to the following spreadsheet.' + '<div class="tablewrap"><table class="sheet"><tr><th></th><th>A</th><th>B</th></tr><tr><th>1</th><td>Choice</td><td>Point</td></tr><tr><th>2</th><td>P</td><td>3</td></tr><tr><th>3</th><td>P</td><td>3</td></tr><tr><th>4</th><td>Q</td><td>3</td></tr><tr><th>5</th><td>Q</td><td>0</td></tr><tr><th>6</th><td>P</td><td>0</td></tr><tr><th>7</th><td>Q</td><td>0</td></tr></table></div>' + 'What are the results of the following two formulas?<br><code>=COUNT(B2:B7)</code>　<code>=RANK(3, B2:B7)</code>',
+  [('3；1', '3; 1', 'COUNT 計算所有數值儲存格，0 亦是數值。', 'COUNT counts every number cell, and 0 is a number.'),
+   ('3；2', '3; 2', 'COUNT 計算所有數值儲存格；RANK 預設由大至小，3 是最大值。', 'COUNT counts all number cells; RANK ranks from largest by default, and 3 is the largest.'),
+   ('6；1', '6; 1', OK + 'B2:B7 六格都是數值；RANK 預設遞減，3 是最大值，排第 1。', OKE + 'All six cells in B2:B7 are numbers; RANK is descending by default, so 3, the largest, is 1st.'),
+   ('6；2', '6; 2', 'RANK 預設由大至小排名，最大值 3 排第 1。', 'RANK ranks from largest by default, so 3 is 1st.')], 2)
 
 # ============================ 必修 C ============================
 S('C', 'c', 2013, 26, 27, '某公司開發一個內部電郵系統。此系統的電郵採用 HTML 制式而非純文字，原因是',
@@ -271,11 +418,11 @@ for q in QS:
     assert q['rate'] < 50
     out.append(o)
 assert len({o['id'] for o in out}) == len(out)
-head = '''/* HKDSE 卷一甲部原題：答對率低於 50%%（只收必修 C、D 課題，%d 題）
+head = '''/* HKDSE 卷一甲部原題：答對率低於 50%%（只收必修 A、C、D 課題，%d 題）
    由 build_dse.py 產生。題目及選項按考評局試卷原文，不作改寫；解說為本平台撰寫。 */
 window.QBANK = window.QBANK || [];
 window.QBANK.push(
 ''' % len(out)
 js = head + ',\n'.join(json.dumps(o, ensure_ascii=False, separators=(',', ':')) for o in out) + '\n);\n'
 open(sys.argv[1], 'w', encoding='utf-8').write(js)
-print(len(out), {u: sum(o['unit'] == u for o in out) for u in 'CD'}, file=sys.stderr)
+print(len(out), {u: sum(o['unit'] == u for o in out) for u in 'ACD'}, file=sys.stderr)
