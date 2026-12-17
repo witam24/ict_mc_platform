@@ -1,4 +1,4 @@
-# 產生 questions-dse.js：HKDSE 卷一甲部答對率低於 50% 的原題（只收必修 A 至 D 課題），不作改寫。
+# 產生 questions-dse.js：HKDSE 卷一甲部答對率低於 50% 的原題（只收必修 A 至 E 課題），不作改寫。
 # 題目、選項按考評局中英文試卷原文；解說為本平台撰寫。答對率取自各年「答案／評卷參考」。
 import json, sys
 
@@ -254,6 +254,33 @@ CB('B', 'a', 2025, 16, 47, P2O3, [1, 3], '當掃瞄一台個人電腦來檢查�
    [('快取記憶體', 'Cache memory', Y + '常用的程式指令及數據會放入快取記憶體。', YE + 'frequently used instructions and data are kept in cache.'),
     ('ROM', 'ROM', N + 'ROM 是唯讀的，儲存啟動程式，不會載入防毒程式。', NE + 'ROM is read-only and holds the boot program, not the virus checker.'),
     ('RAM', 'RAM', Y + '執行中的程式及其數據載入 RAM。', YE + 'running programs and their data are loaded into RAM.')])
+
+# ============================ 必修 E ============================
+S('E', 'c', 2016, 39, 45, '莉莉從互聯網下載了三類程式 P、Q 和 R。她能試用 P 一段時間、改寫 Q 的源碼和只可使用 R 的部分功能。哪類程式是共享軟件？', 'Mary downloads three types of programs, P, Q and R from the Internet. She can use P for a trial period, changes the source code of Q and only uses some functions in R. Which type(s) of program is/are shareware?',
+  [('只有 P', 'P only', 'R 只可使用部分功能，亦是共享軟件常見的試用形式。', 'R, with only some functions usable, is also a common form of shareware.'),
+   ('只有 Q', 'Q only', '可以改寫源碼的是開放源碼軟件。', 'Software whose source code can be changed is open source.'),
+   ('只有 P 和 R', 'P and R only', OK + '共享軟件可限時試用，或只開放部分功能，付費後才可完整使用。', OKE + 'Shareware may be time-limited or have only some features until it is paid for.'),
+   ('只有 Q 和 R', 'Q and R only', 'Q 可改寫源碼，屬開放源碼軟件。', 'Q\'s source code can be changed, so it is open source.')], 2)
+
+CB('E', 'b', 2018, 35, 49, ALL3, [2, 3], '在軟件設計中從人體工學方面有什麼良好的做法？', 'What are the good ergonomic practices in software design?',
+   [('固定字體大小', 'Fixed font size', N + '用戶應可按需要調校字體大小。', NE + 'users should be able to adjust the font size.'),
+    ('給用戶適當的系統信息', 'Appropriate system messages to users', Y, YE.rstrip(': ') + '.'),
+    ('一致的用戶界面', 'Consistent user interface', Y, YE.rstrip(': ') + '.')])
+
+CB('E', 'b', 2020, 40, 26, ALL3, [2, 3], '下圖展示使用電腦的人體工學的良好用法。（圖中 P 為椅子的手托，Q 為顯示器，R 為桌子的高度。）<br>下列哪些設定是必需的？', 'The picture below illustrates good ergonomic practices for using a computer. (In the picture, P is the armrest of the chair, Q is the display unit and R is the height of the table.)<br>Which of the following settings are necessary?',
+   [('位於 P 的手托的角度應可調校。', 'The angle of the armrest at P should be adjustable.', N + '手托角度可調不是必需的。2020 年只有 26% 考生答對。', NE + 'an adjustable armrest angle is not necessary. Only 26% of candidates got this right in 2020.'),
+    ('位於 Q 的顯示器的角度應可調校。', 'The angle of the display unit at Q should be adjustable.', Y + '令視線與屏幕保持適當角度。', YE + 'it keeps a suitable viewing angle.'),
+    ('位於 R 的桌子的高度應可調校。', 'The height of the table at R should be adjustable.', Y + '令手臂及手腕保持適當位置。', YE + 'it keeps the arms and wrists in a suitable position.')])
+
+CB('E', 'c', 2024, 37, 40, P2O3, [2], '莉莉是一名攝影師，她與志明和志偉分享相片。以下哪項／些行動很可能侵犯她的知識產權？', 'Mary is a photographer and shares her photos with Peter and John. Which of the following will probably violate her intellectual property rights?',
+   [('莉莉透過點對點檔案分享（BT）把相片分享給志明和志偉', 'Mary shares the photos with Peter and John via Bit Torrent (BT).', N + '作者自己分享作品沒有侵權。', NE + 'the author sharing her own work infringes nothing.'),
+    ('志明把相片賣給廣告公司', 'Peter sells the photos to an advertising company.', Y + '未經許可出售他人作品。', YE + 'he sells someone else\'s work without permission.'),
+    ('志明以非法複製的軟件修改這些相片', 'Peter edits the photos using illegally copied software.', N + '這侵犯的是軟件商的知識產權，不是莉莉的。', NE + 'this infringes the software company\'s rights, not Mary\'s.')])
+
+CB('E', 'c', 2026, 40, 41, P2O3, [2], '志明開發了一個開放源碼軟件。下列哪項／些是正確的？', 'Chi-ming develops an open-source program. Which of the following is/are correct?',
+   [('志明放棄了該軟件的版權', 'Chi-ming has given up the copyright of the program', N + '作者仍擁有版權。2026 年 43% 考生誤選此項。', NE + 'the author keeps the copyright. 43% of candidates chose this in 2026.'),
+    ('志明可以出售該軟件的副本', 'Chi-ming can sell copies of the program', Y, YE.rstrip(': ') + '.'),
+    ('用戶必需獲取志明的批准才可修改源碼', 'Users must get Chi-ming\'s approval before modifying the source code', N + '開放源碼許可已容許修改源碼。', NE + 'the open-source licence already allows changes to the source code.')])
 
 # ============================ 必修 C ============================
 S('C', 'c', 2013, 26, 27, '某公司開發一個內部電郵系統。此系統的電郵採用 HTML 制式而非純文字，原因是',
@@ -512,11 +539,11 @@ for q in QS:
     assert q['rate'] < 50
     out.append(o)
 assert len({o['id'] for o in out}) == len(out)
-head = '''/* HKDSE 卷一甲部原題：答對率低於 50%%（只收必修 A 至 D 課題，%d 題）
+head = '''/* HKDSE 卷一甲部原題：答對率低於 50%%（只收必修 A 至 E 課題，%d 題）
    由 build_dse.py 產生。題目及選項按考評局試卷原文，不作改寫；解說為本平台撰寫。 */
 window.QBANK = window.QBANK || [];
 window.QBANK.push(
 ''' % len(out)
 js = head + ',\n'.join(json.dumps(o, ensure_ascii=False, separators=(',', ':')) for o in out) + '\n);\n'
 open(sys.argv[1], 'w', encoding='utf-8').write(js)
-print(len(out), {u: sum(o['unit'] == u for o in out) for u in 'ABCD'}, file=sys.stderr)
+print(len(out), {u: sum(o['unit'] == u for o in out) for u in 'ABCDE'}, file=sys.stderr)

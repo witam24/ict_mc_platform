@@ -34,7 +34,11 @@ const UNITS={
     a:{zh:"D(a) 問題建構和分析",en:"D(a) Problem formulation and analysis"},
     b:{zh:"D(b) 算法設計",en:"D(b) Algorithm design"},
     c:{zh:"D(c) 程式開發",en:"D(c) Program development"},
-    d:{zh:"D(d) 程式測試及除錯",en:"D(d) Program testing and debugging"}}}
+    d:{zh:"D(d) 程式測試及除錯",en:"D(d) Program testing and debugging"}}},
+  E:{zh:"必修 E　資訊及通訊科技對社會的影響",en:"Compulsory E · Social Implications of ICT",topics:{
+    a:{zh:"E(a) 科技創新",en:"E(a) Technological innovations"},
+    b:{zh:"E(b) 健康及道德議題",en:"E(b) Health and ethical issues"},
+    c:{zh:"E(c) 知識產權",en:"E(c) Intellectual property"}}}
 };
 const SETS={all3:[[1,2],[1,3],[2,3],[1,2,3]],pick2of3:[[1],[2],[1,3],[2,3]],"2of4":[[1,3],[1,4],[2,3],[2,4]]};
 const setsOf=q=>q.sets||SETS[q.fmt];
@@ -311,7 +315,7 @@ const header=`<header class="top">
   ${demo?`<p class="note warn small">${L("示範模式：這是直接開啟的網頁，不用登入，作答紀錄只存於這個瀏覽器。正式使用請按 README 設定 Firebase。","Demo mode: no sign-in is needed and records are kept only in this browser. For real use, set up Firebase as described in the README.")}</p>`:""}
 </header>`;
 const footer=`<footer>
-  <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題；註明「DSE 原題」的是考評局卷一甲部答對率低於 50% 的原題（只收必修 A 至 D 課題），附當年答對率。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question; questions marked \"HKDSE original\" are original Paper 1A questions (Compulsory A to D only) that fewer than 50% of candidates answered correctly, shown with that year's correct rate.")}</p>
+  <p><b>${L("課程範圍說明：","Syllabus note: ")}</b>${L("題目按 2025 年起適用的 HKDSE ICT 課程（必修部分）編寫，不包括已刪除的文書處理及簡報內容。題目情境為原創；註明「改編自」的題目參考該年公開試的考核重點，並非原題；註明「DSE 原題」的是考評局卷一甲部答對率低於 50% 的原題（只收必修 A 至 E 課題），附當年答對率。","Questions follow the HKDSE ICT curriculum from 2025 (Compulsory Part) and exclude the deleted word processing and presentation topics. Scenarios are original. Questions marked \"Adapted from\" follow the assessment point of that public exam question and are not the original question; questions marked \"HKDSE original\" are original Paper 1A questions (Compulsory A to E) that fewer than 50% of candidates answered correctly, shown with that year's correct rate.")}</p>
   <p>${L("題庫","Question bank")}: ${QB.length} ${L("題","questions")} · ${Object.keys(UNITS).map(u=>T(UNITS[u])).join(" / ")}</p>
 </footer>`;
 
