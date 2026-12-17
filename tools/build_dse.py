@@ -1,4 +1,4 @@
-# 產生 questions-dse.js：HKDSE 卷一甲部答對率低於 50% 的原題（只收必修 A、C、D 課題），不作改寫。
+# 產生 questions-dse.js：HKDSE 卷一甲部答對率低於 50% 的原題（只收必修 A 至 D 課題），不作改寫。
 # 題目、選項按考評局中英文試卷原文；解說為本平台撰寫。答對率取自各年「答案／評卷參考」。
 import json, sys
 
@@ -160,6 +160,100 @@ S('A', 'd', 2024, 11, 38, '參考以下試算表：' + '<div class="tablewrap"><
    ('3；2', '3; 2', 'COUNT 計算所有數值儲存格；RANK 預設由大至小，3 是最大值。', 'COUNT counts all number cells; RANK ranks from largest by default, and 3 is the largest.'),
    ('6；1', '6; 1', OK + 'B2:B7 六格都是數值；RANK 預設遞減，3 是最大值，排第 1。', OKE + 'All six cells in B2:B7 are numbers; RANK is descending by default, so 3, the largest, is 1st.'),
    ('6；2', '6; 2', 'RANK 預設由大至小排名，最大值 3 排第 1。', 'RANK ranks from largest by default, so 3 is 1st.')], 2)
+
+# ============================ 必修 B ============================
+S('B', 'a', 2012, 17, 48, '小芬打算把她的電腦由 DDR II 2G 667 MHz RAM 升級至有較高數據傳輸速率的 DDR III 2G 1333MHz RAM。她應該留意下列哪項特性？', 'Carey wants to upgrade the DDR II 2G 667 MHz RAM of her computer to DDR III 2G 1333MHz RAM with a higher data transfer rate. Which of the following features should be considered?',
+  [('主機板設計', 'Motherboard design', OK + '主機板要支援新一代的 RAM，否則不能安裝。', OKE + 'The motherboard must support the new type of RAM, or it cannot be fitted.'),
+   ('CPU 運算能力', 'CPU computational power', 'RAM 能否使用主要取決於主機板。', 'Whether the RAM can be used depends mainly on the motherboard.'),
+   ('耗電量', 'Power consumption', '耗電量不是升級 RAM 時的主要考慮。', 'Power use is not the main concern when upgrading RAM.'),
+   ('ROM 的大小', 'ROM size', 'ROM 與升級 RAM 無關。', 'ROM has nothing to do with upgrading RAM.')], 0)
+
+CB('B', 'a', 2013, 22, 43, ALL3, [2, 3], '提取指令周期內會涉及下列哪些寄存器？', 'In an instruction fetch cycle, which of the following registers are involved?',
+   [('累加器', 'Accumulator', N + '累加器在執行階段儲存運算結果。', NE + 'the accumulator stores results in the execute stage.'),
+    ('記憶體數據寄存器（MDR）', 'Memory Data Register (MDR)', Y + '由記憶體讀出的指令先放在 MDR。', YE + 'the instruction read from memory is placed in the MDR.'),
+    ('記憶體位址寄存器（MAR）', 'Memory Address Register (MAR)', Y + '要提取的指令位址放在 MAR。', YE + 'the address of the instruction is placed in the MAR.')])
+
+S('B', 'a', 2015, 13, 42, '中央處理器（CPU）內，下列哪項部件由主記憶體提取指令？', 'Which of the following components in a Central Processing Unit (CPU) fetches an instruction from the main memory?',
+  [('算術及邏輯運算部件（ALU）', 'Arithmetic and Logic Unit (ALU)', 'ALU 負責運算。', 'The ALU performs calculations.'),
+   ('記憶體位址寄存器（MAR）', 'Memory Address Register (MAR)', 'MAR 只存放位址，不會主動提取指令。', 'The MAR only holds an address; it does not fetch instructions.'),
+   ('程式計數器（PC）', 'Program Counter (PC)', 'PC 只存放下一個指令的位址。', 'The PC only holds the address of the next instruction.'),
+   ('控制部件（CU）', 'Control Unit (CU)', OK + 'CU 負責提取及譯碼指令。', OKE + 'The CU fetches and decodes instructions.')], 3)
+
+S('B', 'a', 2018, 22, 47, '下列哪句關於 CPU 內提取—譯碼—執行周期是正確的？', 'Which of the following statements about the fetch-decode-execute cycle in a CPU is correct?',
+  [('在這周期中使用了寄存器。', 'Registers are used in the cycle.', OK + '例如 PC、MAR、MDR、IR 都在周期中使用。', OKE + 'For example, the PC, MAR, MDR and IR are all used.'),
+   ('這周期是一個匯編語言程式。', 'The cycle is an assembly language program.', '這是 CPU 執行每個指令的過程，不是程式。', 'It is how the CPU carries out each instruction, not a program.'),
+   ('這周期內指令的順序主要取決於 CPU 的時鐘頻率。', 'The sequence of the instructions in the cycle mainly depends on the CPU clock rate.', '時鐘頻率影響速度，不決定指令次序。', 'The clock rate affects speed, not the order of instructions.'),
+   ('這周期主要是用作執行算術運算。', 'The cycle is mainly used to perform arithmetic operations.', '周期用於執行所有指令，不只算術運算。', 'The cycle carries out all kinds of instructions, not only arithmetic.')], 0)
+
+CB('B', 'a', 2019, 17, 38, P2O3, [1], '志偉有一張音樂會電子入場券，入場券上有一個二維碼（QR 碼）。<br>下列哪項（些）關於電子入場券上的條碼的句子是正確的？', 'Peter has an e-ticket for a concert, which shows a 2D barcode (QR code).<br>Which of the following statements about the barcode on the e-ticket is/are correct?',
+   [('即使條碼的一部分損毀，條碼上的資料仍可被解碼。', 'Information on the barcode may be decoded even if part of the barcode is damaged.', Y + '二維碼有糾錯功能。', YE + 'QR codes have error correction.'),
+    ('每次只能把一種數據類型編碼，例如數字數據。', 'Only one type of data, such as numeric data, can be encoded at a time.', N + '二維碼可以同時包含數字、文字等。', NE + 'a QR code can hold digits, letters and more together.'),
+    ('條碼最多可在三個方向成功掃描。', 'The barcode can be scanned successfully in a maximum of three directions.', N + '二維碼可以從任何方向掃描。', NE + 'a QR code can be scanned from any direction.')])
+
+S('B', 'b', 2019, 18, 30, '下列哪個系統依賴網絡連接？', 'Which of the following systems depends on network connectivity?',
+  [('實時系統', 'Real-time system', '實時系統可以在單一電腦運行，例如汽車的嵌入式系統。', 'A real-time system can run on one computer, e.g. a car\'s embedded system.'),
+   ('單用戶系統', 'Single-user system', '單用戶系統不需要網絡。', 'A single-user system does not need a network.'),
+   ('成批工作處理系統', 'Batch processing system', '成批處理可以在單一電腦進行。', 'Batch processing can run on one computer.'),
+   ('分布式處理系統', 'Distributed processing system', OK + '分布式處理以網絡連接多部電腦分擔工作。2019 年只有 30% 考生答對。', OKE + 'Distributed processing shares work among computers linked by a network. Only 30% of candidates got this right in 2019.')], 3)
+
+S('B', 'a', 2019, 19, 38, '把下列各項按數據傳輸速率以遞增方式排列。<br>(1) 固態硬碟（SSD）　(2) 快取記憶體　(3) RAM', 'Arrange the following in ascending order by data transfer rate.<br>(1) Solid State Drive (SSD)　(2) Memory cache　(3) RAM',
+  [('(1)、(3)、(2)', '(1), (3), (2)', OK + 'SSD < RAM < 快取記憶體。', OKE + 'SSD < RAM < cache.'),
+   ('(1)、(2)、(3)', '(1), (2), (3)', '快取記憶體比 RAM 快。', 'Cache is faster than RAM.'),
+   ('(3)、(2)、(1)', '(3), (2), (1)', 'SSD 最慢，應排第一。', 'The SSD is the slowest and comes first.'),
+   ('(3)、(1)、(2)', '(3), (1), (2)', 'RAM 比 SSD 快。', 'RAM is faster than an SSD.')], 0)
+
+CB('B', 'b', 2019, 20, 44, ALL3, [1, 3], '下列哪些是典型電腦操作系統的主要網絡功能？', 'Which of the following are the major networking functions of a typical computer operating system?',
+   [('允許電腦之間的通訊。', 'Allowing communication between computers', Y, YE.rstrip(': ') + '.'),
+    ('控制兩台電腦之間連接的網絡頻寬。', 'Controlling the network bandwidth of a connection between two computers', N + '頻寬取決於網絡設備及連線，不是操作系統的主要網絡功能。', NE + 'bandwidth depends on network devices and links, not mainly on the OS.'),
+    ('提供一些網絡安全措施，以保護電腦免被未經授權存取。', 'Providing some measure of network security to protect the computers from unauthorised access', Y + '例如內置防火牆。', YE + 'e.g. a built-in firewall.')])
+
+S('B', 'a', 2020, 15, 47, '參考下列電腦 X、Y 和 Z 的規格。所有電腦使用相同的操作系統。' + '<div class="tablewrap"><table class="sheet"><tr><th></th><th>X</th><th>Y</th><th>Z</th></tr><tr><th>CPU</th><td>四核， 2.8 GHz</td><td>雙核， 1.8 GHz</td><td>四核， 2.4 GHz</td></tr><tr><th>RAM</th><td>4 GB</td><td>2 GB</td><td>4 GB</td></tr><tr><th>儲存裝置</th><td>2TB 硬碟機</td><td>512 GB SSD</td><td>512 GB SSD</td></tr><tr><th>網絡</th><td>LAN 埠 (1000 Mbps)</td><td>802.11ac WiFi</td><td>LAN 埠 (1000 Mbps)<br>802.11ac WiFi</td></tr></table></div>' + '哪台（些）電腦的啟動時間最短？', 'Refer to the following specifications of computers X, Y and Z. All computers use the same operating system.' + '<div class="tablewrap"><table class="sheet"><tr><th></th><th>X</th><th>Y</th><th>Z</th></tr><tr><th>CPU</th><td>Quad-core, 2.8 GHz</td><td>Dual-core, 1.8 GHz</td><td>Quad-core, 2.4 GHz</td></tr><tr><th>RAM</th><td>4 GB</td><td>2 GB</td><td>4 GB</td></tr><tr><th>Storage</th><td>2TB hard drive</td><td>512 GB SSD</td><td>512 GB SSD</td></tr><tr><th>Network</th><td>LAN port (1000 Mbps)</td><td>802.11ac WiFi</td><td>LAN port (1000 Mbps)<br>802.11ac WiFi</td></tr></table></div>' + 'Which computer(s) take(s) the shortest time to boot up?',
+  [('X', 'X', 'X 用傳統硬碟，載入操作系統較慢。', 'X uses a hard drive, so loading the OS is slower.'),
+   ('Y', 'Y', 'Y 雖有 SSD，但 CPU 較慢、RAM 較少。', 'Y has an SSD, but its CPU is slower and it has less RAM.'),
+   ('Z', 'Z', OK + 'Z 有 SSD，CPU 及 RAM 亦比 Y 好；要同時考慮儲存裝置及 CPU。', OKE + 'Z has an SSD and a better CPU and RAM than Y; both storage and CPU matter.'),
+   ('X 和 Z', 'X and Z', 'X 用傳統硬碟，開機較慢。', 'X uses a hard drive and boots more slowly.')], 2)
+
+S('B', 'a', 2020, 22, 33, '下列哪句關於電腦內的部件的描述是<b>不</b>正確的？', 'Which of the following statements about the components in a computer is <b>not</b> correct?',
+  [('算術及邏輯運算部件（ALU）是用來執行算術運算。', 'The arithmetic and logic unit (ALU) is used to perform arithmetic operations.', '這句正確。', 'This statement is correct.'),
+   ('累加器是儲存算術及邏輯運算結果的寄存器。', 'The accumulator is a register that stores arithmetic and logic results.', '這句正確。', 'This statement is correct.'),
+   ('寄存器的數據傳輸率高於主記憶體的數據傳輸率。', 'The data transfer rate of registers is higher than that of the main memory.', '這句正確：寄存器在 CPU 內，最快。', 'This statement is correct: registers are inside the CPU and fastest.'),
+   ('數據匯流排是用於在主機板和輸入／輸出設備之間傳送控制訊號。', 'Data buses are used to transfer control signals between the main board and input/output devices.', OK + '這句不正確：控制訊號由控制匯流排傳送。', OKE + 'This statement is wrong: control signals travel on the control bus.')], 3)
+
+CB('B', 'a', 2021, 14, 36, ALL3, [1, 2, 3], '下列哪項可以是掃描文件和照片的掃描器的規格？', 'Which of the following can be the specifications of a scanner for scanning documents and photos?',
+   [('支援 802.11n', '802.11n supported', Y + '掃描器可以經 Wi-Fi 連接。', YE + 'a scanner can connect by Wi-Fi.'),
+    ('24 位色深', '24-bit colour depth', Y + '彩色掃描需要色深。', YE + 'colour scanning needs a colour depth.'),
+    ('內置 64 MB RAM', 'Built-in 64 MB RAM', Y + '掃描器可以內置記憶體暫存影像。', YE + 'a scanner can have built-in memory to buffer images.')])
+
+CB('B', 'a', 2022, 14, 48, P2O3, [1, 3], '下列哪項／些是家用打印機的常見規格？', 'Which of the following is/are the common specification(s) of a home use printer?',
+   [('802.11n', '802.11n', Y + '家用打印機多支援 Wi-Fi。', YE + 'home printers often support Wi-Fi.'),
+    ('並行埠', 'Parallel port', N + '並行埠已很少使用。', NE + 'parallel ports are rarely used now.'),
+    ('1200 dpi', '1200 dpi', Y + 'dpi 是打印解像度。', YE + 'dpi is the print resolution.')])
+
+S('B', 'b', 2022, 21, 49, '在一般情況下，P、Q 和 R 會是什麼？' + '<svg viewBox="0 0 330 120" width="330" style="max-width:100%;display:block;margin:6px 0" font-family="sans-serif" font-size="14" fill="none" stroke="currentColor"><rect x="2" y="40" width="70" height="30"/><text x="37" y="60" text-anchor="middle" fill="currentColor" stroke="none">用戶</text><line x1="74" y1="55" x2="118" y2="55"/><polyline points="80,50 74,55 80,60"/><polyline points="112,50 118,55 112,60"/><rect x="120" y="4" width="200" height="96"/><text x="220" y="22" text-anchor="middle" fill="currentColor" stroke="none">P</text><rect x="160" y="30" width="120" height="66"/><text x="220" y="48" text-anchor="middle" fill="currentColor" stroke="none">Q</text><rect x="195" y="56" width="50" height="36"/><text x="220" y="79" text-anchor="middle" fill="currentColor" stroke="none">R</text><text x="220" y="116" text-anchor="middle" fill="currentColor" stroke="none">電腦</text></svg>', 'In a typical situation, what are P, Q and R?' + '<svg viewBox="0 0 330 120" width="330" style="max-width:100%;display:block;margin:6px 0" font-family="sans-serif" font-size="14" fill="none" stroke="currentColor"><rect x="2" y="40" width="70" height="30"/><text x="37" y="60" text-anchor="middle" fill="currentColor" stroke="none">User</text><line x1="74" y1="55" x2="118" y2="55"/><polyline points="80,50 74,55 80,60"/><polyline points="112,50 118,55 112,60"/><rect x="120" y="4" width="200" height="96"/><text x="220" y="22" text-anchor="middle" fill="currentColor" stroke="none">P</text><rect x="160" y="30" width="120" height="66"/><text x="220" y="48" text-anchor="middle" fill="currentColor" stroke="none">Q</text><rect x="195" y="56" width="50" height="36"/><text x="220" y="79" text-anchor="middle" fill="currentColor" stroke="none">R</text><text x="220" y="116" text-anchor="middle" fill="currentColor" stroke="none">Computer</text></svg>',
+  [('P：操作系統；Q：硬件；R：應用軟件', 'P: Operating system; Q: Hardware; R: Application software', '用戶直接接觸的是應用軟件，硬件在最內層。', 'Users deal directly with application software; hardware is innermost.'),
+   ('P：應用軟件；Q：操作系統；R：硬件', 'P: Application software; Q: Operating system; R: Hardware', OK + '用戶使用應用軟件，應用軟件經操作系統使用硬件。', OKE + 'Users work with application software, which uses the hardware through the operating system.'),
+   ('P：應用軟件；Q：硬件；R：操作系統', 'P: Application software; Q: Hardware; R: Operating system', '操作系統在應用軟件與硬件之間。', 'The operating system sits between application software and hardware.'),
+   ('P：操作系統；Q：應用軟件；R：硬件', 'P: Operating system; Q: Application software; R: Hardware', '應用軟件在最外層，直接與用戶互動。', 'Application software is the outer layer that users interact with.')], 1)
+
+CB('B', 'b', 2023, 3, 37, P2O3, [2, 3], '莉莉只有一台沒有連接任何網絡的電腦，她可以執行以下哪個／些系統？', 'Lily has only one computer that is not connected to any network. Which of the following system(s) can she run?',
+   [('分布式處理系統', 'Distributed processing system', N + '分布式處理必須有網絡。', NE + 'distributed processing needs a network.'),
+    ('實時系統', 'Real-time system', Y + '實時處理可以在單機進行。', YE + 'real-time processing can run on a single computer.'),
+    ('成批工作處理系統', 'Batch processing system', Y + '成批處理可以在單機進行。2023 年只有 37% 考生答對。', YE + 'batch processing can run on a single computer. Only 37% of candidates got this right in 2023.')])
+
+CB('B', 'a', 2024, 22, 32, ALL3, [1, 2], '以下哪些會暫存數據或指令？', 'Which of the following temporarily hold the data or instructions?',
+   [('累加器', 'Accumulator', Y + '暫存運算數據及結果。', YE + 'it holds data and results.'),
+    ('指令寄存器', 'Instruction register', Y + '暫存正在執行的指令。', YE + 'it holds the instruction being executed.'),
+    ('記憶體位址寄存器', 'Memory address register', N + 'MAR 暫存的是位址，不是數據或指令。2024 年只有 32% 考生答對。', NE + 'the MAR holds addresses, not data or instructions. Only 32% of candidates got this right in 2024.')])
+
+CB('B', 'b', 2025, 12, 45, ALL3, [1, 2, 3], '以下哪些是操作系統的功能？', 'Which of the following are the functions of an operating system?',
+   [('管理輸入和輸出裝置', 'Managing input and output devices.', Y, YE.rstrip(': ') + '.'),
+    ('管理系統保安', 'Managing system security.', Y + '例如用戶帳戶及權限；考生常漏選這項。', YE + 'e.g. user accounts and permissions; candidates often missed this.'),
+    ('管理電腦的記憶體', 'Managing computer\'s memory.', Y, YE.rstrip(': ') + '.')])
+
+CB('B', 'a', 2025, 16, 47, P2O3, [1, 3], '當掃瞄一台個人電腦來檢查電腦病毒時，哪類／些記憶體將用作儲存病毒偵測程式及其數據？', 'When scanning a personal computer to detect computer viruses, which type(s) of memory will be used to store a virus checker and its data?',
+   [('快取記憶體', 'Cache memory', Y + '常用的程式指令及數據會放入快取記憶體。', YE + 'frequently used instructions and data are kept in cache.'),
+    ('ROM', 'ROM', N + 'ROM 是唯讀的，儲存啟動程式，不會載入防毒程式。', NE + 'ROM is read-only and holds the boot program, not the virus checker.'),
+    ('RAM', 'RAM', Y + '執行中的程式及其數據載入 RAM。', YE + 'running programs and their data are loaded into RAM.')])
 
 # ============================ 必修 C ============================
 S('C', 'c', 2013, 26, 27, '某公司開發一個內部電郵系統。此系統的電郵採用 HTML 制式而非純文字，原因是',
@@ -418,11 +512,11 @@ for q in QS:
     assert q['rate'] < 50
     out.append(o)
 assert len({o['id'] for o in out}) == len(out)
-head = '''/* HKDSE 卷一甲部原題：答對率低於 50%%（只收必修 A、C、D 課題，%d 題）
+head = '''/* HKDSE 卷一甲部原題：答對率低於 50%%（只收必修 A 至 D 課題，%d 題）
    由 build_dse.py 產生。題目及選項按考評局試卷原文，不作改寫；解說為本平台撰寫。 */
 window.QBANK = window.QBANK || [];
 window.QBANK.push(
 ''' % len(out)
 js = head + ',\n'.join(json.dumps(o, ensure_ascii=False, separators=(',', ':')) for o in out) + '\n);\n'
 open(sys.argv[1], 'w', encoding='utf-8').write(js)
-print(len(out), {u: sum(o['unit'] == u for o in out) for u in 'ACD'}, file=sys.stderr)
+print(len(out), {u: sum(o['unit'] == u for o in out) for u in 'ABCD'}, file=sys.stderr)
