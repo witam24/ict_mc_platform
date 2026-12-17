@@ -793,7 +793,7 @@ function syncBoard(){
 
 /* ---------- 練習選題 ----------
    自動配搭：按題目圖鑑的完成比例決定新題（未收集）與溫習題（已收集）的比例。
-   已收集比例 c 越高，溫習題越多；新題佔 70%–80%（新題不足時以溫習題補足，反之亦然）。
+   已收集比例 c 越高，溫習題越多；新題佔 70%–100%（新題不足時以溫習題補足，反之亦然）。
    新題中未做過的優先；溫習題中最久未做的優先。 */
 function pickPractice(pool,n,mode){
   const last=latestByQ(MINE);
@@ -801,7 +801,7 @@ function pickPractice(pool,n,mode){
   const got=new Set(MINE.filter(a=>a.correct).map(a=>a.qid)),cnt=countByQ(MINE);
   const fresh=shuffle(pool.filter(q=>!got.has(q.id))).sort((x,y)=>(cnt[x.id]||0)-(cnt[y.id]||0));
   const review=shuffle(pool.filter(q=>got.has(q.id))).sort((x,y)=>(last[x.id]?last[x.id].ts:0)-(last[y.id]?last[y.id].ts:0));
-  const c=pool.length?review.length/pool.length:0,share=Math.min(.8,Math.max(.7,1-c));
+  const c=pool.length?review.length/pool.length:0,share=Math.min(1,Math.max(.7,1-c));
   let nNew=Math.min(fresh.length,Math.round(n*share)),nRev=Math.min(review.length,n-nNew);
   nNew=Math.min(fresh.length,n-nRev);
   return shuffle(fresh.slice(0,nNew).concat(review.slice(0,nRev)));
